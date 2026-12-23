@@ -447,20 +447,19 @@ async function route() {
     if (!session) return loginScreen();
     state.user = session.user;
 
-    /* المسار السريع: آخر مصنع معروف محفوظ محليًا → الهيدر والقايمة يظهروا فورًا،
-       والتحقق من القاعدة بيمشي في نفس الوقت. بيوفّر RTT كامل على الموبايل. */
-    let booted = false;
+    /* 1) الهيدر والقايمة يظهروا فورًا: اسم المصنع من الكاش المحلي لو موجود */
     const cached = readFactoryCache();
     if (cached && cached.user_id === session.user.id && cached.factory) {
       state.membership = cached.membership;
       state.factory = cached.factory;
-      await buildShell();
-      window.__shellMs = Math.round(performance.now());
-      await renderRoute();
-      booted = true;
     }
+    await buildShell();
+    window.__shellMs = Math.round(performance.now());
 
-    /* استعلام واحد بدل اتنين: العضوية + المصنع جوّاها */
+    /* 2) الشاشة الأولى تبدأ تحمّل في نفس لحظة التحقق من العضوية — توازي مش تسلسل */
+    const firstScreen = renderRoute();
+
+    /* 3) التحقق من العضوية والمصنع (استعلام واحد بدل اتنين) */
     let memberships = null;
     let error = null;
     ({ data: memberships, error } = await client.from('factory_memberships')
@@ -481,14 +480,9 @@ async function route() {
     state.membership = memberships[0];
     state.factory = factory;
     writeFactoryCache(session.user.id, memberships[0], factory);
-    if (booted) {
-      const chip = document.querySelector('.factory-chip b');
-      if (chip && factory?.name) chip.textContent = factory.name;
-      return;
-    }
-    await buildShell();
-    window.__shellMs = Math.round(performance.now());
-    await renderRoute();
+    const chip = document.querySelector('.factory-chip b');
+    if (chip && factory?.name) chip.textContent = factory.name;
+    await firstScreen;
   })();
   try { return await routeInFlight; } finally { routeInFlight = null; }
 }
