@@ -7,36 +7,24 @@
     <meta http-equiv="Pragma" content="no-cache" />
     <meta http-equiv="Expires" content="0" />
     <title>مصنعي — لايت</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://gxzktpjojmrgedtpulrs.supabase.co" crossorigin />
+    <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-    <link rel="stylesheet" href="./styles.css?v=10" />
-    <link rel="stylesheet" href="./g7_pc_cohesion.css?v=10" />
-    <link rel="stylesheet" href="./cutting_v1.css?v=10" />
-    <link rel="stylesheet" href="./printing_v1.css?v=10" />
-    <link rel="stylesheet" href="./brand_v1.css?v=10" />
-    <link rel="stylesheet" href="./mobile_v1.css?v=10" />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;500;600;700;800&display=swap" media="print" onload="this.media='all'" />
+    <link rel="stylesheet" href="./app.bundle.css?v=11" />
+    <style>
+      #boot-skeleton{padding:48px 24px;text-align:center;font-family:Cairo,system-ui,-apple-system,Segoe UI,sans-serif;color:#4b5563}
+      #boot-skeleton b{display:block;font-size:20px;color:#111827;margin-bottom:8px}
+    </style>
   </head>
   <body>
-    <main id="app"></main>
-    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-    <script src="./shell.js?v=10"></script>
-    <script src="./models_v1.js?v=10"></script>
-    <script src="./ready_v1.js?v=10"></script>
-    <script src="./sales_v1.js?v=10"></script>
-    <script src="./invoices_v1.js?v=10"></script>
-    <script src="./collections_v1.js?v=10"></script>
-    <script src="./customer_v1.js?v=10"></script>
-    <script src="./customer_accounts_v1.js?v=10"></script>
-    <script src="./account_statements_v1.js?v=10"></script>
-    <script src="./printing_v1.js?v=10"></script>
-    <script src="./cutting_lite.js?v=10"></script>
-    <script src="./cuts_trace.js?v=10"></script>
-    <script src="./opening_lite.js?v=10"></script>
-    <script src="./returns_lite.js?v=10"></script>
-    <script src="./screens_list.js?v=10"></script>
+    <main id="app"><div id="boot-skeleton"><b>مصنعي لايت</b><span>جارٍ التحميل…</span></div></main>
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script defer src="./app.bundle.js?v=11"></script>
     <script>
-      if (typeof window.route === 'function') window.route();
+      document.addEventListener('DOMContentLoaded', function () {
+        if (typeof window.route === 'function') window.route();
+      });
     </script>
   </body>
 </html>

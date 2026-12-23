@@ -334,6 +334,7 @@ async function renderRoute(force = false) {
     setStatus('جارٍ تحميل البيانات…');
     await loader();
     if (token !== renderToken) return;
+    if (!window.__viewMs) window.__viewMs = Math.round(performance.now());
     setStatus('');
   } catch (error) {
     if (token !== renderToken) return;
@@ -431,16 +432,28 @@ async function route() {
     const { data: { session } } = await client.auth.getSession();
     if (!session) return loginScreen();
     state.user = session.user;
-    const { data: memberships, error } = await client.from('factory_memberships')
-      .select('factory_id,role,active').eq('user_id', session.user.id).eq('active', true);
-    if (error) return loginScreen(`تعذر قراءة صلاحية المصنع: ${error.message}`);
+    /* استعلام واحد بدل اتنين: العضوية + المصنع جوّاها (أسرع بحوالى RTT كامل على الموبايل) */
+    let memberships = null;
+    let error = null;
+    ({ data: memberships, error } = await client.from('factory_memberships')
+      .select('factory_id,role,active,factories(id,name,active)').eq('user_id', session.user.id).eq('active', true));
+    let factory = memberships?.[0]?.factories || null;
+    if (error || (memberships?.length && !factory)) {
+      /* لو القراءة المتداخلة مش مسموحة في RLS: نفس الاستعلامين القدام */
+      ({ data: memberships, error } = await client.from('factory_memberships')
+        .select('factory_id,role,active').eq('user_id', session.user.id).eq('active', true));
+      if (error) return loginScreen(`تعذر قراءة صلاحية المصنع: ${error.message}`);
+      if (!memberships?.length) return onboardingScreen();
+      const { data: factories, error: factoryError } = await client.from('factories')
+        .select('id,name,active').eq('id', memberships[0].factory_id).limit(1);
+      if (factoryError) return loginScreen(`تعذر قراءة المصنع: ${factoryError.message}`);
+      factory = factories?.[0] || null;
+    }
     if (!memberships?.length) return onboardingScreen();
     state.membership = memberships[0];
-    const { data: factories, error: factoryError } = await client.from('factories')
-      .select('id,name,active').eq('id', memberships[0].factory_id).limit(1);
-    if (factoryError) return loginScreen(`تعذر قراءة المصنع: ${factoryError.message}`);
-    state.factory = factories?.[0] || null;
+    state.factory = factory;
     await buildShell();
+    window.__shellMs = Math.round(performance.now());
     await renderRoute();
   })();
   try { return await routeInFlight; } finally { routeInFlight = null; }
