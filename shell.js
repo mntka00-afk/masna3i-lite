@@ -35,9 +35,9 @@ const NAV = [
 ];
 
 const NAV_GROUPS = [
-  { label: 'البيع والتحصيل', ids: ['ready', 'sales', 'invoices', 'returns', 'collections'] },
+  { label: 'البيع والتحصيل', ids: ['ready', 'sales', 'customers', 'invoices', 'returns', 'collections'] },
   { label: 'الإنتاج', ids: ['cutting', 'cuts', 'models'] },
-  { label: 'البيانات', ids: ['opening', 'customers'] },
+  { label: 'البيانات', ids: ['opening'] },
 ];
 
 const ROUTES = {
