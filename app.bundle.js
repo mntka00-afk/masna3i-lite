@@ -2892,6 +2892,9 @@ client.auth.onAuthStateChange((event) => {
       <td><b>${qty(r.ready_pieces)}</b></td>
       <td><button class="table-button" data-nav="sales">بيع</button></td></tr>`),
     totals: (rows) => `<span>عدد الموديلات: <b>${qty(rows.length)}</b></span><span>إجمالي الجاهز: <b>${qty(rows.reduce((a, r) => a + Number(r.ready_pieces || 0), 0))}</b></span>`,
+    exportName: 'جاهز-للبيع',
+    exportHeaders: ['الموديل', 'الكود', 'الجاهز'],
+    exportRow: (r) => [r.model_name, r.model_code, r.ready_pieces],
   });
 
   // المبيعات
@@ -2917,6 +2920,11 @@ client.auth.onAuthStateChange((event) => {
         <td><button class="table-button" data-nav="invoices">الفاتورة</button></td></tr>`);
     },
     totals: (rows) => `<span>عدد الفواتير: <b>${qty(rows.length)}</b></span><span>إجمالي المبيعات: <b>${money2(rows.reduce((a, r) => a + Number(r.invoice_total || 0), 0))}</b></span>`,
+    exportName: 'المبيعات',
+    exportHeaders: ['الفاتورة', 'العميل', 'التاريخ', 'النوع', 'الإجمالي'],
+    exportRow: (r) => [r.invoice_number,
+      (window.__refCustomersCache || []).find((c) => c.id === r.customer_id)?.name || '',
+      fmtDate(r.invoice_date), KIND(r.sale_kind), r.invoice_total],
     pre: async () => { window.__refCustomersCache = await refCustomers(); },
   });
 
@@ -2944,6 +2952,11 @@ client.auth.onAuthStateChange((event) => {
     },
     pre: async () => { window.__refCustomersCache2 = await refCustomers(); },
     totals: (rows) => `<span>عدد الفواتير: <b>${qty(rows.length)}</b></span><span>الإجمالي: <b>${money2(rows.reduce((a, r) => a + Number(r.invoice_total || 0), 0))}</b></span><span>المتبقي: <b>${money2(rows.reduce((a, r) => a + Number(r.outstanding_total || 0), 0))}</b></span>`,
+    exportName: 'الفواتير',
+    exportHeaders: ['الفاتورة', 'العميل', 'التاريخ', 'النوع', 'الإجمالي', 'المتبقي'],
+    exportRow: (r) => [r.invoice_number,
+      (window.__refCustomersCache2 || []).find((c) => c.id === r.customer_id)?.name || '',
+      fmtDate(r.invoice_date), KIND(r.sale_kind), r.invoice_total, r.outstanding_total],
     after: async () => {
       document.querySelectorAll('[data-print-invoice]').forEach((b) => b.onclick = () => {
         const fn = window.__printMasna3iInvoice;
@@ -2981,6 +2994,17 @@ client.auth.onAuthStateChange((event) => {
         <td>${escapeHtml(r.reason || r.notes || '—')}</td></tr>`);
     },
     totals: (rows) => `<span>عدد المرتجعات: <b>${qty(rows.length)}</b></span><span>القطع: <b>${qty(rows.reduce((a, r) => a + Number(r.quantity || 0), 0))}</b></span><span>القيمة: <b>${money2(rows.reduce((a, r) => a + Number(r.credit_amount || 0), 0))}</b></span>`,
+    exportName: 'المرتجعات',
+    exportHeaders: ['رقم المستند', 'التاريخ', 'العميل', 'الموديل', 'القطع', 'سعر القطعة', 'القيمة', 'الحالة', 'السبب'],
+    exportRow: (r) => {
+      const m = (window.__refModelsCache3 || []).find((x) => x.id === r.model_id);
+      return [r.return_number,
+        fmtDate(r.return_date),
+        (window.__refCustomersCache3 || []).find((c) => c.id === r.customer_id)?.name || '',
+        m ? `${m.code} — ${m.name}` : '',
+        r.quantity, r.unit_price, r.credit_amount,
+        r.condition === 'damaged' ? 'تالف' : 'صالح للبيع', r.reason || r.notes || ''];
+    },
     pre: async () => {
       window.__refCustomersCache3 = await refCustomers();
       window.__refModelsCache3 = await refModels();
@@ -3026,6 +3050,14 @@ client.auth.onAuthStateChange((event) => {
       });
     },
     totals: (rows) => `<span>عدد الحركات: <b>${qty(rows.length)}</b></span><span>إجمالي التحصيل: <b>${money2(rows.reduce((a, r) => a + Number(r.amount || 0), 0))}</b></span>`,
+    exportName: 'التحصيلات',
+    exportHeaders: ['التاريخ', 'العميل', 'المرجع', 'طريقة الدفع', 'القيمة', 'الحالة'],
+    exportRow: (r) => [fmtDate(r.collection_date),
+      (window.__refCustomersCache4 || []).find((c) => c.id === r.customer_id)?.name || '',
+      r.reference || '',
+      r.payment_method === 'cheque' ? 'شيك' : 'كاش',
+      r.amount,
+      r.reversal_of_id ? 'مستند إلغاء' : (r.payment_method === 'cheque' && !r.cheque_cleared_at ? 'شيك تحت التحصيل' : 'مسجل')],
     pre: async () => {
       window.__refCustomersCache4 = await refCustomers();
       window.__refAccountsCache4 = await refAccounts();
@@ -3066,6 +3098,9 @@ client.auth.onAuthStateChange((event) => {
       <td><button class="table-button" data-basic-edit="customer" data-edit-id="${escapeHtml(r.customer_id)}">تعديل</button>
         <button class="table-button" data-account-statement="${escapeHtml(r.customer_id)}" data-account-type="customer">فتح الحساب</button></td></tr>`),
     totals: (rows) => `<span>عدد العملاء: <b>${qty(rows.length)}</b></span><span>المطلوب: <b>${money2(rows.reduce((a, r) => a + Number(r.amount_due || 0), 0))}</b></span><span>لصالح العميل: <b>${money2(rows.reduce((a, r) => a + Number(r.customer_credit || 0), 0))}</b></span><span>التحصيلات: <b>${money2(rows.reduce((a, r) => a + Number(r.collected || 0), 0))}</b></span>`,
+    exportName: 'العملاء',
+    exportHeaders: ['الكود', 'الاسم', 'المطلوب', 'لصالح العميل', 'التحصيلات'],
+    exportRow: (r) => [r.code || '', r.name, r.amount_due, r.customer_credit, r.collected],
     after: async () => { bindInnerNav(); },
   });
 
@@ -3117,6 +3152,10 @@ client.auth.onAuthStateChange((event) => {
       <td><b>${qty(r.pieces_net)}</b></td>
       <td>${qty(r.pieces_remaining)}</td></tr>`),
     totals: (rows) => `<span>عدد القصات: <b>${qty(rows.length)}</b></span><span>مقصوص: <b>${qty(rows.reduce((a, r) => a + Number(r.actual_pieces || 0), 0))}</b></span><span>اتباع: <b>${qty(rows.reduce((a, r) => a + Number(r.pieces_sold || 0), 0))}</b></span><span>متبقي: <b>${qty(rows.reduce((a, r) => a + Number(r.pieces_remaining || 0), 0))}</b></span>`,
+    exportName: 'القصات',
+    exportHeaders: ['المستند', 'التاريخ', 'الموديل', 'مقصوص', 'اتباع', 'اترجّع', 'صافي', 'متبقي'],
+    exportRow: (r) => [r.document_number, fmtDate(r.cutting_date), `${r.model_code} — ${r.model_name}`,
+      r.actual_pieces, r.pieces_sold, r.pieces_returned, r.pieces_net, r.pieces_remaining],
   });
 })();
 
