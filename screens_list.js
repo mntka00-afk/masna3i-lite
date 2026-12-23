@@ -69,6 +69,7 @@
         let rows;
         try { rows = await runQuery(spec, state); }
         catch (e) { body.innerHTML = `<div class="modal-status error">تعذر تحميل البيانات: ${escapeHtml(e.message)}</div>`; return; }
+        body.innerHTML = '';
         if (state.q || state.from || state.to) {
           body.insertAdjacentHTML('afterbegin', `<div class="list-result-count">${qty(rows.length)} نتيجة${state.q ? ` لـ«${escapeHtml(state.q)}»` : ''}</div>`);
         }
