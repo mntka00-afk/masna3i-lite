@@ -1,4 +1,4 @@
-/* مصنعي لايت — opening_lite.js · الإعداد الافتتاحي (نقدية · بنك · رصيد عميل · جاهز) */
+/* مصنعي لايت — opening_lite.js · أرصدة البداية (نقدية · بنك · رصيد عميل · جاهز) */
 (() => {
   if (!document.getElementById('app')) return;
 
@@ -64,7 +64,7 @@
     const modelOptions = models.map((m) => `<option value="${m.id}">${escapeHtml(m.code)} — ${escapeHtml(m.name)}</option>`).join('');
 
     document.getElementById('view').innerHTML = `
-      <div class="hero"><div><h2>الإعداد الافتتاحي</h2><p>ابدأ من موقف المصنع الحقيقي: كاش، بنك، اللي على العملاء، والبضاعة الجاهزة.</p></div></div>
+      <div class="hero"><div><h2>أرصدة البداية</h2><p>ابدأ من موقف المصنع الحقيقي: كاش، بنك، اللي على العملاء، والبضاعة الجاهزة.</p></div></div>
       <div class="panel">
         <div class="panel-head"><div><h3 id="obFormTitle">إضافة رصيد افتتاحي</h3><span>الحفظ يسجّل الحركة مرة واحدة. التعديل والحذف مسموحين طول ما الرصيد ماتحركش.</span></div></div>
         <form id="obForm" class="stack-form">
