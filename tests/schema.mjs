@@ -7,7 +7,7 @@ import path from 'node:path';
 
 const ROOT = '/workspace/lite';
 const SQL_FILES = ['01_enums.sql','02_tables.sql','03_indexes.sql','04_private.sql',
-  '05_functions_a.sql','05_functions_b.sql','06_views.sql','07_rls.sql'];
+  '05_functions_a.sql','05_functions_b.sql','06_views.sql','07_rls.sql','08_model_returns.sql'];
 const JS_FILES = ['shell.js','models_v1.js','ready_v1.js','sales_v1.js','invoices_v1.js','collections_v1.js',
   'customer_v1.js','customer_accounts_v1.js','account_statements_v1.js','printing_v1.js',
   'cutting_lite.js','cuts_trace.js','opening_lite.js','returns_lite.js'];
@@ -129,8 +129,8 @@ const enumCount = (await rows(`select count(*)::int c from pg_type t join pg_nam
 const pubFuncs = funcs.filter((f) => !['current_factory_id','is_factory_member','is_factory_role','set_factory_scope','sale_and_invoice_core'].includes(f.proname));
 ok('19 جدول', tableCount === 19, `${tableCount}`);
 ok('6 enums', enumCount === 6, `${enumCount}`);
-ok('8 views', views.length === 8, `${views.length}`);
-ok('15 دالة (10 عامة + 5 private)', pubFuncs.length === 10 && funcs.length === 15, `public=${pubFuncs.length} total=${funcs.length}`);
+ok('10 views', views.length === 10, `${views.length}`);
+ok('16 دالة (11 عامة + 5 private)', pubFuncs.length === 11 && funcs.length === 16, `public=${pubFuncs.length} total=${funcs.length}`);
 
 // 8) مفيش policy حذف على المستندات المرحّلة
 const delPolicies = await rows(`select tablename, policyname from pg_policies

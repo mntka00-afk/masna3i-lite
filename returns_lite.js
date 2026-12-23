@@ -23,8 +23,12 @@
     let linkedSale = null;
     let linkedInvoice = null;
     if (invoiceId) {
-      const { data: inv } = await client.from('invoices').select('id,sale_id,invoice_number,customer_id').eq('id', invoiceId).single();
-      if (inv) { linkedInvoice = inv; linkedSale = inv.sale_id; }
+      const { data: inv } = await client.from('v_invoice_balances')
+        .select('invoice_id,invoice_number,sale_id,customer_id').eq('invoice_id', invoiceId).limit(1);
+      if (inv?.[0]) {
+        linkedInvoice = { invoice_number: inv[0].invoice_number, customer_id: inv[0].customer_id };
+        linkedSale = inv[0].sale_id;
+      }
     }
 
     const activity = await fetchOne('v_model_activity',
