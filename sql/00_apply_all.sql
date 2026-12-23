@@ -43,7 +43,7 @@ create table if not exists profiles (
 
 create table if not exists factory_memberships (
   id uuid primary key default gen_random_uuid(),
-  factory_id uuid not null references factories(id),
+  factory_id uuid not null references factories(id) on delete cascade,
   user_id uuid not null references profiles(id) on delete cascade,
   role app_role not null default 'owner',
   active boolean not null default true,
