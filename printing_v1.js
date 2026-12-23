@@ -109,7 +109,7 @@
         + '</tbody></table>'
       : '';
 
-    const a4 = '<article class="invoice-sheet a4" dir="rtl"><header><div><img class="inv-logo" src="./ritaj-logo.svg" alt="ريتاج" /><small>إدارة المصنع</small></div><div><h1>فاتورة بيع</h1><p>رقم: <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>النوع: ' + kind + '</p></div></header>'
+    const a4 = '<iframe id="invoiceA4Frame" class="invoice-a4-frame" src="./invoice_A.html" title="فاتورة A4"></iframe>';
       + '<section class="invoice-info"><div><small>العميل</small><b>' + esc(customer) + '</b></div><div><small>الإجمالي</small><b>' + money(t.gross) + '</b></div></section>'
       + '<table><thead><tr><th>#</th><th>الموديل</th><th>الكمية</th><th>سعر القطعة</th><th>الإجمالي</th></tr></thead><tbody>' + lineRows + '</tbody></table>'
       + agreedBlock + '<section class="invoice-total">' + rowsHtml(rows) + '</section>'
@@ -134,13 +134,61 @@
     document.body.classList.remove('view-thermal');
     document.body.insertAdjacentHTML('beforeend', '<div id="invoicePrintRoot" class="invoice-print-overlay"><div class="invoice-print-tools"><button id="closePrint">إغلاق</button><button id="invoiceSaleReturn">مرتجع</button><button id="invoiceSaleDiscount">خصم</button><button id="toggleThermal">معاينة حراري</button><button id="doPrint">طباعة A4</button><button id="doPrintThermal">طباعة حراري</button></div>' + a4 + thermal + '</div>');
     const root = document.getElementById('invoicePrintRoot');
+
+    /* ===== A4: قالب «أ» جوه iframe مستقل (ستايلاته و@page بتاعته مايتعارضوش مع البرنامج) ===== */
+    const FACTORY_PHONE = '0115 396 9767';
+    const a4Data = {
+      invoice_number: inv.invoice_number,
+      invoice_date: inv.invoice_date,
+      sale_kind: kind,
+      customer_name: customer,
+      customer_phone: (customers.find((x) => x.id === sale?.customer_id)?.phone) || '',
+      pieces_total: (l.data || []).reduce((s2, x) => s2 + Number(x.quantity || 0), 0),
+      invoice_total: t.gross,
+      returns_total: t.returnCredit,
+      net_total: t.net,
+      paid_total: t.paid,
+      remaining_total: t.remaining,
+      notes: sale?.notes || '',
+      factory_phone: FACTORY_PHONE,
+      items: (l.data || []).map((x) => {
+        const md = models.find((z) => z.id === x.model_id);
+        return {
+          item_code: md?.code || '',
+          item_model: md?.name || '',
+          item_qty: Number(x.quantity || 0),
+          item_price: Number(x.unit_price || 0),
+          item_total: Number(hasAgreed && x.agreed_line_total != null ? x.agreed_line_total : (x.line_total || 0)),
+        };
+      }),
+      returns: returnDocs.map((d) => ({
+        return_number: d.return_number,
+        return_date: d.return_date || '',
+        return_qty: Number(d.pieces || 0),
+        return_amount: Number(d.credit || 0),
+      })),
+    };
+    const a4Frame = root.querySelector('#invoiceA4Frame');
+    const paintA4 = () => {
+      try {
+        const w = a4Frame.contentWindow;
+        const doc = a4Frame.contentDocument;
+        if (w && w.InvoiceTemplate && doc) w.InvoiceTemplate.render(a4Data, doc.getElementById('view') || doc.body);
+      } catch (e) { console.error('تعذر رسم قالب A4:', e); }
+    };
+    a4Frame.addEventListener('load', paintA4);
+    if (a4Frame.contentDocument && a4Frame.contentDocument.readyState === 'complete') paintA4();
+
     // Fit the A4 sheet to narrow screens so nothing is cut off on a phone.
     (() => {
-      const sheet = root.querySelector('.invoice-sheet.a4');
-      if (!sheet) return;
-      const avail = (root.clientWidth || window.innerWidth) - 16;
+      if (!a4Frame) return;
+      const avail = (root.clientWidth || window.innerWidth) - 24;
       const scale = Math.min(1, avail / 794);
-      if (scale < 1) root.style.setProperty('--fit-scale', scale.toFixed(3));
+      a4Frame.style.transformOrigin = 'top center';
+      if (scale < 1) {
+        a4Frame.style.transform = 'scale(' + scale.toFixed(3) + ')';
+        a4Frame.style.marginBottom = (-1123 * (1 - scale)) + 'px';
+      }
     })();
     document.getElementById('closePrint').onclick = () => { document.body.classList.remove('view-thermal'); document.getElementById('invoicePrintRoot')?.remove(); };
     document.getElementById('invoiceSaleReturn').onclick = () => {
@@ -180,6 +228,10 @@
       };
     });
     const doPrint = (mode) => {
+      if (mode === 'a4') {
+        try { a4Frame.contentWindow.focus(); a4Frame.contentWindow.print(); } catch (e) { console.error(e); }
+        return;
+      }
       document.getElementById('invoicePageSize')?.remove();
       const st = document.createElement('style');
       st.id = 'invoicePageSize';

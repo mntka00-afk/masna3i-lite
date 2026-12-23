@@ -126,13 +126,14 @@ async function boot(withSession = true) {
   const mHtml = w.document.getElementById('view').innerHTML;
   ok('شاشة الموديلات بلا WIP/تكاليف', !mHtml.includes('WIP') && !mHtml.includes('تكلفة القطعة الحالية'));
 
-  // 3) الفاتورة المطبوعة + بلوك المرتجع
+  // 3) الفاتورة: قالب A4 جوه iframe + الحراري جوه الصفحة
   await w.__printMasna3iInvoice('inv1');
-  const inv = w.document.getElementById('invoicePrintRoot')?.innerHTML || '';
-  ok('الفاتورة المطبوعة اترسمت', inv.includes('فاتورة بيع') && inv.includes('INV-001'));
-  ok('الفاتورة فيها بلوك المرتجع', inv.includes('مرتجعات على هذه الفاتورة') && inv.includes('RET-001'));
-  ok('الفاتورة فيها الإجمالي والصافي والمتبقي', inv.includes('12,500.00') && inv.includes('الصافي') && inv.includes('المتبقي'));
-  ok('الفاتورة فيها المدفوع 5,000', inv.includes('5,000.00'));
+  const root = w.document.getElementById('invoicePrintRoot');
+  const inv = root?.innerHTML || '';
+  ok('الفاتورة المطبوعة اترسمت', !!root);
+  ok('A4 بقى قالب «أ» جوه iframe', !!root?.querySelector('#invoiceA4Frame[src="./invoice_A.html"]'));
+  ok('الحراري فيه الإجمالي والمرتجع والصافي', inv.includes('12,500.00') && inv.includes('مرتجع') && inv.includes('الصافي'));
+  ok('الحراري فيه المدفوع 5,000', inv.includes('5,000.00'));
   ok('زرار المرتجع جوه الفاتورة شغال', typeof w.openSaleDiscountReturn === 'function' && inv.includes('invoiceSaleReturn'));
 
   // 4) نافذة المرتجع بتفتح من الفاتورة
@@ -146,6 +147,35 @@ async function boot(withSession = true) {
   w.document.getElementById('returnModal')?.remove();
 
   ok('مفيش أخطاء JS في الكونسول', errors.length === 0, errors.join(' | ').slice(0, 200));
+}
+
+// 4) قالب A4 نفسه: بيرسم البيانات الصح ويشيل بلوك المرتجع لما يبقى فاضي
+{
+  const html = fs.readFileSync(path.join(ROOT, 'invoice_A.html'), 'utf8');
+  ok('القالب نضيف من بيانات الديمو', !html.includes('id="demo-data"') && !html.includes('أحمد المصري'));
+  const dom = new JSDOM(html, { runScripts: 'dangerously', url: 'https://x.test/invoice_A.html', pretendToBeVisual: true });
+  const tw = dom.window;
+  const data = {
+    factory_phone: '0115 396 9767', invoice_number: 'INV-001', invoice_date: '2026-12-23', sale_kind: 'بيع عادي',
+    customer_name: 'أحمد', customer_phone: '01000000000', pieces_total: 50, invoice_total: 12500,
+    returns_total: 2500, net_total: 10000, paid_total: 5000, remaining_total: 5000, notes: '',
+    items: [{ item_code: '101', item_model: 'عباية كلاسيك', item_qty: 50, item_price: 250, item_total: 12500 }],
+    returns: [{ return_number: 'RET-001', return_date: '2026-12-23', return_qty: 10, return_amount: 2500 }],
+  };
+  tw.InvoiceTemplate.render(data, tw.document.getElementById('view'));
+  const sheet = tw.document.querySelector('.sheet');
+  const txt = (sheet?.textContent || '').replace(/\s+/g, ' ');
+  ok('القالب بيرسم الفاتورة', !!sheet && txt.includes('INV-001') && txt.includes('أحمد'));
+  ok('القالب بيعرض الإجمالي/المرتجع/الصافي/المدفوع/المتبقي',
+     txt.includes('12,500') && txt.includes('2,500') && txt.includes('10,000') && txt.includes('5,000'));
+  ok('القالب بيعرض سطر المرتجع RET-001', txt.includes('RET-001'));
+  ok('سطر الصنف ظاهر بالكود والموديل', txt.includes('101') && txt.includes('عباية كلاسيك'));
+  const retBlock = tw.document.querySelector('#returns-block');
+  ok('بلوك المرتجع ظاهر لما فيه مرتجع', !!retBlock && retBlock.style.display !== 'none');
+  tw.InvoiceTemplate.render({ ...data, returns: [], returns_total: 0, net_total: 12500, remaining_total: 7500 }, tw.document.getElementById('view'));
+  const retBlock2 = tw.document.querySelector('#returns-block');
+  ok('بلوك المرتجع بيتشال لما مفيش مرتجع', !!retBlock2 && retBlock2.style.display === 'none');
+  ok('القالب بيطلع صفحة A4 واحدة', !!tw.document.querySelector('.sheet') && tw.document.querySelector('.sheet').offsetHeight <= 1130 + 40);
 }
 
 console.log(results.join('\n'));

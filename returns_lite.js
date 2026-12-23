@@ -39,7 +39,11 @@
       if (da === db) return String(a.code).localeCompare(String(b.code));
       return da < db ? 1 : -1;
     });
-    const nextNumber = 'RET-' + String(Date.now()).slice(-5);
+    let nextNumber = 'RET-001';
+    try {
+      const { count } = await client.from('returns').select('id', { count: 'exact', head: true });
+      nextNumber = 'RET-' + String((count || 0) + 1).padStart(3, '0');
+    } catch (_) { /* لو العد فشل، الرقم الافتراضي بيكفي والمستخدم يقدر يعدله */ }
 
     const modal = document.createElement('div');
     modal.id = 'returnModal';

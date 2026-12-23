@@ -61,3 +61,11 @@ body.view-thermal .invoice-sheet.thermal{display:block!important}
   body.printing-invoice .invoice-sheet.a4 footer{margin-top:14px!important;padding-top:6px!important}
   .invoice-sheet *{visibility:visible!important}
 }
+
+/* قالب A4 الجديد جوه iframe مستقل */
+.invoice-a4-frame{width:794px;height:1123px;border:0;display:block;margin:10px auto;background:#fff;box-shadow:0 1px 10px rgba(0,0,0,.14)}
+body.view-thermal .invoice-a4-frame{display:none!important}
+@media print{
+  body.printing-thermal .invoice-a4-frame{display:none!important}
+  body.printing-invoice .invoice-a4-frame{width:100%!important;height:auto!important;min-height:1123px!important;box-shadow:none!important;margin:0!important}
+}
