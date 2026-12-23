@@ -423,6 +423,19 @@ document.addEventListener('click', (event) => {
 }, true);
 
 /* ---------- التشغيل ---------- */
+/* كاش المصنع: يخلي الهيدر يظهر قبل ما نستنى القاعدة */
+const FACTORY_CACHE_KEY = 'masna3i.factory.v1';
+function readFactoryCache() {
+  try { return JSON.parse(localStorage.getItem(FACTORY_CACHE_KEY) || 'null'); } catch { return null; }
+}
+function writeFactoryCache(userId, membership, factory) {
+  try {
+    localStorage.setItem(FACTORY_CACHE_KEY, JSON.stringify({ user_id: userId, membership, factory }));
+  } catch { /* التخزين المحلى ممكن يكون مقفول */ }
+}
+function clearFactoryCache() {
+  try { localStorage.removeItem(FACTORY_CACHE_KEY); } catch { /* ignore */ }
+}
 async function route() {
   if (window.__masna3iRecoveryMode && !window.__masna3iPwSet) {
     return newPasswordScreen(window.__masna3iRecoveryError ? 'اللينك ده انتهت صلاحيته أو اتستخدم قبل كده. اطلب لينك جديد.' : '');
@@ -432,7 +445,21 @@ async function route() {
     const { data: { session } } = await client.auth.getSession();
     if (!session) return loginScreen();
     state.user = session.user;
-    /* استعلام واحد بدل اتنين: العضوية + المصنع جوّاها (أسرع بحوالى RTT كامل على الموبايل) */
+
+    /* المسار السريع: آخر مصنع معروف محفوظ محليًا → الهيدر والقايمة يظهروا فورًا،
+       والتحقق من القاعدة بيمشي في نفس الوقت. بيوفّر RTT كامل على الموبايل. */
+    let booted = false;
+    const cached = readFactoryCache();
+    if (cached && cached.user_id === session.user.id && cached.factory) {
+      state.membership = cached.membership;
+      state.factory = cached.factory;
+      await buildShell();
+      window.__shellMs = Math.round(performance.now());
+      await renderRoute();
+      booted = true;
+    }
+
+    /* استعلام واحد بدل اتنين: العضوية + المصنع جوّاها */
     let memberships = null;
     let error = null;
     ({ data: memberships, error } = await client.from('factory_memberships')
@@ -442,16 +469,22 @@ async function route() {
       /* لو القراءة المتداخلة مش مسموحة في RLS: نفس الاستعلامين القدام */
       ({ data: memberships, error } = await client.from('factory_memberships')
         .select('factory_id,role,active').eq('user_id', session.user.id).eq('active', true));
-      if (error) return loginScreen(`تعذر قراءة صلاحية المصنع: ${error.message}`);
-      if (!memberships?.length) return onboardingScreen();
+      if (error) { clearFactoryCache(); return loginScreen(`تعذر قراءة صلاحية المصنع: ${error.message}`); }
+      if (!memberships?.length) { clearFactoryCache(); return onboardingScreen(); }
       const { data: factories, error: factoryError } = await client.from('factories')
         .select('id,name,active').eq('id', memberships[0].factory_id).limit(1);
-      if (factoryError) return loginScreen(`تعذر قراءة المصنع: ${factoryError.message}`);
+      if (factoryError) { clearFactoryCache(); return loginScreen(`تعذر قراءة المصنع: ${factoryError.message}`); }
       factory = factories?.[0] || null;
     }
-    if (!memberships?.length) return onboardingScreen();
+    if (!memberships?.length) { clearFactoryCache(); return onboardingScreen(); }
     state.membership = memberships[0];
     state.factory = factory;
+    writeFactoryCache(session.user.id, memberships[0], factory);
+    if (booted) {
+      const chip = document.querySelector('.factory-chip b');
+      if (chip && factory?.name) chip.textContent = factory.name;
+      return;
+    }
     await buildShell();
     window.__shellMs = Math.round(performance.now());
     await renderRoute();
