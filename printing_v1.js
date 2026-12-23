@@ -169,15 +169,19 @@
       })),
     };
     const a4Frame = root.querySelector('#invoiceA4Frame');
-    const paintA4 = () => {
+    const paintA4 = (tries = 0) => {
       try {
         const w = a4Frame.contentWindow;
         const doc = a4Frame.contentDocument;
-        if (w && w.InvoiceTemplate && doc) w.InvoiceTemplate.render(a4Data, doc.getElementById('view') || doc.body);
-      } catch (e) { console.error('تعذر رسم قالب A4:', e); }
+        if (w && w.InvoiceTemplate && doc && doc.getElementById('view')) {
+          w.InvoiceTemplate.render(a4Data, doc.getElementById('view'));
+          return;
+        }
+      } catch (e) { console.error('تعذر رسم قالب A4:', e); return; }
+      if (tries < 30) setTimeout(() => paintA4(tries + 1), 150);
     };
-    a4Frame.addEventListener('load', paintA4);
-    if (a4Frame.contentDocument && a4Frame.contentDocument.readyState === 'complete') paintA4();
+    a4Frame.addEventListener('load', () => paintA4());
+    paintA4();
 
     // Fit the A4 sheet to narrow screens so nothing is cut off on a phone.
     (() => {
