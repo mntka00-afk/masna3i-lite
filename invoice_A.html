@@ -212,11 +212,13 @@
   <div class="pieces">إجمالي القطع: <b>{{pieces_total}}</b> قطعة</div>
 
   <section class="totals">
+    <div class="trow prev" id="prev-row"><span class="lbl">الرصيد السابق</span><span class="amt">{{previous_balance}}<span class="cur">ج.م</span></span></div>
     <div class="trow"><span class="lbl">إجمالي الفاتورة</span><span class="amt">{{invoice_total}}<span class="cur">ج.م</span></span></div>
     <div class="trow"><span class="lbl">المرتجع</span><span class="amt">{{returns_total}}<span class="cur">ج.م</span></span></div>
     <div class="trow"><span class="lbl">الصافي</span><span class="amt">{{net_total}}<span class="cur">ج.م</span></span></div>
     <div class="trow"><span class="lbl">المدفوع</span><span class="amt">{{paid_total}}<span class="cur">ج.م</span></span></div>
     <div class="trow big"><span class="lbl">المتبقي</span><span class="amt">{{remaining_total}}<span class="cur">ج.م</span></span></div>
+    <div class="trow due"><span class="lbl">إجمالي المستحق بعد الفاتورة</span><span class="amt">{{balance_after}}<span class="cur">ج.م</span></span></div>
   </section>
 
   <section class="ret" id="returns-block" style="display:none">

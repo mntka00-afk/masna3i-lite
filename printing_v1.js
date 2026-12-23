@@ -11,13 +11,16 @@
   const piecesLabel = (n) => (n === 1 ? 'قطعة' : n === 2 ? 'قطعتين' : n >= 3 && n <= 10 ? 'قطع' : 'قطعة');
 
   // صفوف الإجماليات بترتيب واحد للورق والشاشة: الإجمالي ← مرتجع ← خصم ← الصافي ← المدفوع ← المتبقي
-  function totalsRows(t) {
-    const rows = [{ label: 'الإجمالي', value: money(t.gross) }];
+  function totalsRows(t, previousBalance) {
+    const rows = [];
+    rows.push({ label: 'الرصيد السابق', value: money(Number(previousBalance || 0)) });
+    rows.push({ label: 'الإجمالي', value: money(t.gross) });
     if (t.returnCredit > 0) rows.push({ label: 'مرتجع (' + String(t.returnPieces) + ' ' + piecesLabel(t.returnPieces) + ')', value: minus(t.returnCredit), cls: 'deduct' });
     if (t.discountAmount > 0) rows.push({ label: 'خصم على الفاتورة', value: minus(t.discountAmount), cls: 'deduct' });
     if (t.returnCredit > 0 || t.discountAmount > 0) rows.push({ label: 'الصافي', value: money(t.net), cls: 'strong' });
     if (t.paid > 0) rows.push({ label: 'المدفوع', value: money(t.paid) });
     rows.push({ label: 'المتبقي', value: money(t.remaining), cls: 'strong' });
+    rows.push({ label: 'إجمالي المستحق بعد الفاتورة', value: money(Number(previousBalance || 0) + Number(t.remaining || 0)), cls: 'strong' });
     return rows;
   }
 
@@ -25,6 +28,12 @@
 
   async function printInvoice(id) {
     const { data: inv, error: invError } = await client.from('invoices').select('id,sale_id,invoice_number,invoice_date,agreed_total').eq('id', id).single();
+    /* الرصيد السابق محسوب في القاعدة (دالة customer_balance_before) */
+    try {
+      const { data: bal } = await client.from('v_invoice_balances').select('previous_balance,balance_after').eq('invoice_id', id).maybeSingle();
+      inv.previous_balance = bal ? Number(bal.previous_balance || 0) : 0;
+      inv.balance_after = bal ? Number(bal.balance_after || 0) : 0;
+    } catch (e) { inv.previous_balance = 0; }
     if (invError) throw invError;
     if (!inv) throw new Error('الفاتورة غير موجودة');
     const [b, l, s, m, c] = await Promise.all([
@@ -96,7 +105,7 @@
     };
     t.net = Math.max(t.gross - t.returnCredit - t.discountAmount, 0);
     t.remaining = Math.max(t.net - t.paid, 0);
-    const rows = totalsRows(t);
+    const rows = totalsRows(t, Number(inv.previous_balance || 0));
 
     const returnBlock = returnDocs.length
       ? '<section class="invoice-total" style="margin-top:14px"><p><b>مرتجعات على هذه الفاتورة</b></p></section><table><thead><tr><th>رقم المستند</th><th>التاريخ</th><th>القطع</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>'
@@ -165,6 +174,8 @@
       remaining_total: t.remaining,
       notes: sale?.notes || '',
       factory_phone: FACTORY_PHONE,
+      previous_balance: Number(inv.previous_balance || 0),
+      balance_after: Number(inv.balance_after || (Number(inv.previous_balance || 0) + Number(t.remaining || 0))),
       items: (l.data || []).map((x) => {
         const md = models.find((z) => z.id === x.model_id);
         return {
