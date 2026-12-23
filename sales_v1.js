@@ -21,9 +21,9 @@
   }
 
   function lineTemplate(rows, index) {
-    const options = rows.map((m) => `<option value="${m.model_id}" data-price="${m.selling_price ?? ''}">${esc(m.model_code)} — ${esc(m.model_name)} (READY: ${m.ready_pieces})</option>`).join('');
+    const options = rows.map((m) => `<option value="${m.model_id}" data-price="${m.selling_price ?? ''}">${esc(m.model_code)} — ${esc(m.model_name)} (الجاهز: ${m.ready_pieces})</option>`).join('');
     return `<div class="purchase-line sale-line" data-sale-line="${index}">
-      <label>الموديل<select data-sale-model required><option value="">اختر الموديل من READY</option>${options}</select></label>
+      <label>الموديل<select data-sale-model required><option value="">اختر الموديل من الجاهز للبيع</option>${options}</select></label>
       <label>الكمية<input data-sale-qty type="number" min="1" step="1" required placeholder="مثال: 2" /></label>
       <label>سعر البيع للقطعة<input data-sale-price type="number" min="0" step="0.01" required /></label>
       <button type="button" class="button secondary" data-remove-sale-line ${index === 0 ? 'disabled' : ''}>حذف</button>
@@ -35,15 +35,15 @@
     const clearance = mode === 'clearance';
     const title = clearance ? 'بيع تصفية' : 'بيع جديد';
     const description = clearance
-      ? 'بيع تصفية من READY فقط، مع حفظ سعر البيع الفعلي وقت العملية.'
-      : 'البيع من READY فقط، والبيع الجزئي ومتعدد الموديلات مسموح.';
+      ? 'بيع تصفية من الجاهز للبيع فقط، مع حفظ سعر البيع الفعلي وقت العملية.'
+      : 'البيع من الجاهز للبيع فقط، والبيع الجزئي ومتعدد الموديلات مسموح.';
     const submitLabel = clearance ? 'تسجيل بيع التصفية' : 'تسجيل البيع';
     const rpcName = clearance ? 'post_clearance_sale_and_invoice_v2' : 'post_sale_and_invoice_v2';
 
     let ready;
-    try { ready = await loadReadyModels(); } catch (e) { alert(`تعذر تحميل READY: ${e.message}`); return; }
+    try { ready = await loadReadyModels(); } catch (e) { alert(`تعذر تحميل الجاهز للبيع: ${e.message}`); return; }
     if (!ready.length) {
-      alert('لا توجد قطع READY متاحة للبيع حاليًا.');
+      alert('لا توجد قطع جاهزة للبيع متاحة للبيع حاليًا.');
       return;
     }
 
@@ -91,7 +91,7 @@
             <small class="field-help" id="salePaidHelp">بيتظبط لوحده على إجمالي الفاتورة، وتقدر تعدّله.</small>
           </label>
         </div>
-        <div class="panel-subhead"><div><h4>بنود البيع</h4><span>كل بند يُخصم من READY عند التسجيل.</span></div><button type="button" class="button secondary" id="addSaleLine">＋ إضافة موديل</button></div>
+        <div class="panel-subhead"><div><h4>بنود البيع</h4><span>كل بند يُخصم من الجاهز للبيع عند التسجيل.</span></div><button type="button" class="button secondary" id="addSaleLine">＋ إضافة موديل</button></div>
         <div id="saleLines">${lineTemplate(ready, 0)}</div>
         ${clearance ? `<label>الإجمالي المتفق عليه (اختياري)
           <input id="saleAgreedTotal" type="number" min="0" step="0.01" placeholder="مثال: 2000 — لو سيبته فاضي كل بند بسعره" />
@@ -263,7 +263,7 @@
     const invoices = await fetchOne('v_invoice_totals', 'invoice_id,invoice_number,invoice_date,customer_id,invoice_total');
     const customers = await fetchOne('customers', 'id,name');
     const tr = invoices.map((r) => `<tr><td>${escapeHtml(r.invoice_number)}</td><td>${escapeHtml(customers.find((c)=>c.id===r.customer_id)?.name || '—')}</td><td>${escapeHtml(r.invoice_date)}</td><td>${money(r.invoice_total)}</td><td><button class="table-button" data-invoice="${r.invoice_id}">الفاتورة</button></td></tr>`);
-    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>المبيعات</h2><p>البيع من READY فقط — البيع الجزئي ومتعدد الموديلات.</p></div><div class="button-row"><button class="button" data-sale-kind="normal">＋ بيع جديد</button></div></div><div class="panel purchase-note"><b>قاعدة تشغيلية:</b> الفاتورة تُنشأ مع البيع، ويمكن أن تحتوي على أكثر من موديل.</div><div class="panel">${table(['الفاتورة','العميل','التاريخ','الإجمالي',''], tr, 'لا توجد مبيعات حتى الآن.')}</div>`;
+    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>المبيعات</h2><p>البيع من الجاهز للبيع فقط — البيع الجزئي ومتعدد الموديلات.</p></div><div class="button-row"><button class="button" data-sale-kind="normal">＋ بيع جديد</button></div></div><div class="panel purchase-note"><b>قاعدة تشغيلية:</b> الفاتورة تُنشأ مع البيع، ويمكن أن تحتوي على أكثر من موديل.</div><div class="panel">${table(['الفاتورة','العميل','التاريخ','الإجمالي',''], tr, 'لا توجد مبيعات حتى الآن.')}</div>`;
     document.querySelectorAll('[data-invoice]').forEach((b)=>b.addEventListener('click',()=>{ location.hash='invoices'; state.invoiceId=b.dataset.invoice; renderRoute(); }));
   }
   window.salesView = salesView;

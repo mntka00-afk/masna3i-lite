@@ -819,9 +819,9 @@ client.auth.onAuthStateChange((event) => {
   }
 
   function lineTemplate(rows, index) {
-    const options = rows.map((m) => `<option value="${m.model_id}" data-price="${m.selling_price ?? ''}">${esc(m.model_code)} — ${esc(m.model_name)} (READY: ${m.ready_pieces})</option>`).join('');
+    const options = rows.map((m) => `<option value="${m.model_id}" data-price="${m.selling_price ?? ''}">${esc(m.model_code)} — ${esc(m.model_name)} (الجاهز: ${m.ready_pieces})</option>`).join('');
     return `<div class="purchase-line sale-line" data-sale-line="${index}">
-      <label>الموديل<select data-sale-model required><option value="">اختر الموديل من READY</option>${options}</select></label>
+      <label>الموديل<select data-sale-model required><option value="">اختر الموديل من الجاهز للبيع</option>${options}</select></label>
       <label>الكمية<input data-sale-qty type="number" min="1" step="1" required placeholder="مثال: 2" /></label>
       <label>سعر البيع للقطعة<input data-sale-price type="number" min="0" step="0.01" required /></label>
       <button type="button" class="button secondary" data-remove-sale-line ${index === 0 ? 'disabled' : ''}>حذف</button>
@@ -833,15 +833,15 @@ client.auth.onAuthStateChange((event) => {
     const clearance = mode === 'clearance';
     const title = clearance ? 'بيع تصفية' : 'بيع جديد';
     const description = clearance
-      ? 'بيع تصفية من READY فقط، مع حفظ سعر البيع الفعلي وقت العملية.'
-      : 'البيع من READY فقط، والبيع الجزئي ومتعدد الموديلات مسموح.';
+      ? 'بيع تصفية من الجاهز للبيع فقط، مع حفظ سعر البيع الفعلي وقت العملية.'
+      : 'البيع من الجاهز للبيع فقط، والبيع الجزئي ومتعدد الموديلات مسموح.';
     const submitLabel = clearance ? 'تسجيل بيع التصفية' : 'تسجيل البيع';
     const rpcName = clearance ? 'post_clearance_sale_and_invoice_v2' : 'post_sale_and_invoice_v2';
 
     let ready;
-    try { ready = await loadReadyModels(); } catch (e) { alert(`تعذر تحميل READY: ${e.message}`); return; }
+    try { ready = await loadReadyModels(); } catch (e) { alert(`تعذر تحميل الجاهز للبيع: ${e.message}`); return; }
     if (!ready.length) {
-      alert('لا توجد قطع READY متاحة للبيع حاليًا.');
+      alert('لا توجد قطع جاهزة للبيع متاحة للبيع حاليًا.');
       return;
     }
 
@@ -889,7 +889,7 @@ client.auth.onAuthStateChange((event) => {
             <small class="field-help" id="salePaidHelp">بيتظبط لوحده على إجمالي الفاتورة، وتقدر تعدّله.</small>
           </label>
         </div>
-        <div class="panel-subhead"><div><h4>بنود البيع</h4><span>كل بند يُخصم من READY عند التسجيل.</span></div><button type="button" class="button secondary" id="addSaleLine">＋ إضافة موديل</button></div>
+        <div class="panel-subhead"><div><h4>بنود البيع</h4><span>كل بند يُخصم من الجاهز للبيع عند التسجيل.</span></div><button type="button" class="button secondary" id="addSaleLine">＋ إضافة موديل</button></div>
         <div id="saleLines">${lineTemplate(ready, 0)}</div>
         ${clearance ? `<label>الإجمالي المتفق عليه (اختياري)
           <input id="saleAgreedTotal" type="number" min="0" step="0.01" placeholder="مثال: 2000 — لو سيبته فاضي كل بند بسعره" />
@@ -1061,7 +1061,7 @@ client.auth.onAuthStateChange((event) => {
     const invoices = await fetchOne('v_invoice_totals', 'invoice_id,invoice_number,invoice_date,customer_id,invoice_total');
     const customers = await fetchOne('customers', 'id,name');
     const tr = invoices.map((r) => `<tr><td>${escapeHtml(r.invoice_number)}</td><td>${escapeHtml(customers.find((c)=>c.id===r.customer_id)?.name || '—')}</td><td>${escapeHtml(r.invoice_date)}</td><td>${money(r.invoice_total)}</td><td><button class="table-button" data-invoice="${r.invoice_id}">الفاتورة</button></td></tr>`);
-    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>المبيعات</h2><p>البيع من READY فقط — البيع الجزئي ومتعدد الموديلات.</p></div><div class="button-row"><button class="button" data-sale-kind="normal">＋ بيع جديد</button></div></div><div class="panel purchase-note"><b>قاعدة تشغيلية:</b> الفاتورة تُنشأ مع البيع، ويمكن أن تحتوي على أكثر من موديل.</div><div class="panel">${table(['الفاتورة','العميل','التاريخ','الإجمالي',''], tr, 'لا توجد مبيعات حتى الآن.')}</div>`;
+    document.getElementById('view').innerHTML = `<div class="hero"><div><h2>المبيعات</h2><p>البيع من الجاهز للبيع فقط — البيع الجزئي ومتعدد الموديلات.</p></div><div class="button-row"><button class="button" data-sale-kind="normal">＋ بيع جديد</button></div></div><div class="panel purchase-note"><b>قاعدة تشغيلية:</b> الفاتورة تُنشأ مع البيع، ويمكن أن تحتوي على أكثر من موديل.</div><div class="panel">${table(['الفاتورة','العميل','التاريخ','الإجمالي',''], tr, 'لا توجد مبيعات حتى الآن.')}</div>`;
     document.querySelectorAll('[data-invoice]').forEach((b)=>b.addEventListener('click',()=>{ location.hash='invoices'; state.invoiceId=b.dataset.invoice; renderRoute(); }));
   }
   window.salesView = salesView;
@@ -2715,16 +2715,42 @@ client.auth.onAuthStateChange((event) => {
 
   const money2 = (v) => money(v);
 
+  /* تاريخ واحد في كل حاجة: يوم/شهر/سنة */
+  const fmtDate = (v) => {
+    if (!v) return '—';
+    const str = String(v).slice(0, 10);
+    const d = new Date(str + 'T00:00:00');
+    if (Number.isNaN(d.getTime())) return String(v);
+    const dd = String(d.getDate()).padStart(2, '0');
+    const mm = String(d.getMonth() + 1).padStart(2, '0');
+    return `${dd}/${mm}/${d.getFullYear()}`;
+  };
+  window.__fmtDate = fmtDate;
+
+  /* تصدير CSV يفتح في Excel بالعربي */
+  function exportCsv(name, headers, rows) {
+    const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const csv = [headers.map(esc).join(','), ...rows.map((r) => r.map(esc).join(','))].join('\r\n');
+    const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+
   function toolbarHtml(id, { placeholder = '⌕ ابحث', sorts = [], hasDate = true } = {}) {
     return `<div class="list-toolbar" data-toolbar="${id}">
       <input class="list-search" id="${id}-q" placeholder="${escapeHtml(placeholder)}" autocomplete="off" />
       ${hasDate ? `<div class="list-dates"><label>من<input id="${id}-from" type="date" /></label><label>إلى<input id="${id}-to" type="date" /></label></div>` : ''}
       <select id="${id}-sort" class="list-sort">${sorts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
       <button type="button" class="button secondary" id="${id}-clear">مسح</button>
+      <button type="button" class="button secondary" id="${id}-export" title="تصدير القايمة إلى Excel">⤓ Excel</button>
     </div>`;
   }
 
-  function bindToolbar(id, state, refresh) {
+  function bindToolbar(id, state, refresh, getExport) {
     const q = document.getElementById(`${id}-q`);
     const from = document.getElementById(`${id}-from`);
     const to = document.getElementById(`${id}-to`);
@@ -2735,6 +2761,8 @@ client.auth.onAuthStateChange((event) => {
     if (from) from.addEventListener('change', (e) => { state.from = e.currentTarget.value; refresh(); });
     if (to) to.addEventListener('change', (e) => { state.to = e.currentTarget.value; refresh(); });
     if (sort) sort.addEventListener('change', (e) => { state.sort = e.currentTarget.value; refresh(); });
+    const exp = document.getElementById(`${id}-export`);
+    if (exp) exp.onclick = () => { const e = getExport && getExport(); if (e) exportCsv(e.name, e.headers, e.rows); };
     document.getElementById(`${id}-clear`).onclick = () => {
       state.q = ''; state.from = ''; state.to = '';
       if (q) q.value = ''; if (from) from.value = ''; if (to) to.value = '';
@@ -2772,6 +2800,7 @@ client.auth.onAuthStateChange((event) => {
           <div id="${spec.id}-body"><div class="empty-state"><b>جارٍ التحميل…</b></div></div>
         </div>`;
       const body = document.getElementById(`${spec.id}-body`);
+      let lastRows = [];
 
       const refresh = async () => {
         body.innerHTML = '<div class="empty-state"><b>جارٍ التحميل…</b></div>';
@@ -2779,6 +2808,10 @@ client.auth.onAuthStateChange((event) => {
         try { rows = await runQuery(spec, state); }
         catch (e) { body.innerHTML = `<div class="modal-status error">تعذر تحميل البيانات: ${escapeHtml(e.message)}</div>`; return; }
         body.innerHTML = '';
+        lastRows = rows;
+        if (rows.length >= 500) {
+          body.insertAdjacentHTML('afterbegin', `<div class="list-result-count warn">معروض أول ٥٠٠ نتيجة — استخدم البحث أو الفلتر لتضييق القايمة.</div>`);
+        }
         if (state.q || state.from || state.to) {
           body.insertAdjacentHTML('afterbegin', `<div class="list-result-count">${qty(rows.length)} نتيجة${state.q ? ` لـ«${escapeHtml(state.q)}»` : ''}</div>`);
         }
@@ -2787,11 +2820,19 @@ client.auth.onAuthStateChange((event) => {
         body.insertAdjacentHTML('beforeend', rows.length
           ? table(spec.headers, html, spec.empty)
           : `<div class="empty-state"><b>مفيش نتايج</b><span>${escapeHtml(spec.noResults || 'جرّب كلمة بحث تانية أو امسح الفلاتر.')}</span></div>`);
+        if (rows.length && typeof spec.totals === 'function') {
+          const t = spec.totals(rows);
+          if (t) body.insertAdjacentHTML('beforeend', `<div class="list-totals">${t}</div>`);
+        }
         if (typeof spec.after === 'function') spec.after(rows);
         bindInnerNav();
       };
 
-      bindToolbar(spec.id, state, refresh);
+      bindToolbar(spec.id, state, refresh, () => ({
+        name: spec.exportName || spec.id,
+        headers: spec.exportHeaders || spec.headers,
+        rows: (spec.exportRow ? lastRows.map(spec.exportRow) : lastRows.map((r) => Object.values(r))),
+      }));
       if (typeof spec.after === 'function') { /* بعد أول تحميل */ }
       await refresh();
     };
@@ -2802,7 +2843,7 @@ client.auth.onAuthStateChange((event) => {
 
   // جاهز للبيع
   window.readyView = listScreen({
-    id: 'ready', title: 'جاهز للبيع', subtitle: 'READY هو المصدر الوحيد القابل للبيع.',
+    id: 'ready', title: 'جاهز للبيع', subtitle: 'الجاهز للبيع هو المصدر الوحيد القابل للبيع.',
     listTitle: 'القطع الجاهزة', listHint: 'الكمية المتاحة للبيع لكل موديل.',
     table: 'v_ready_balances', select: 'model_id,model_code,model_name,ready_pieces',
     searchCols: ['model_code', 'model_name'], dateCol: null, defaultSort: 'ready_pieces:desc',
@@ -2815,11 +2856,12 @@ client.auth.onAuthStateChange((event) => {
       <td>${escapeHtml(r.model_code)}</td>
       <td><b>${qty(r.ready_pieces)}</b></td>
       <td><button class="table-button" data-nav="sales">بيع</button></td></tr>`),
+    totals: (rows) => `<span>عدد الموديلات: <b>${qty(rows.length)}</b></span><span>إجمالي الجاهز: <b>${qty(rows.reduce((a, r) => a + Number(r.ready_pieces || 0), 0))}</b></span>`,
   });
 
   // المبيعات
   window.salesView = listScreen({
-    id: 'sales', title: 'المبيعات', subtitle: 'البيع من READY فقط — البيع الجزئي ومتعدد الموديلات.',
+    id: 'sales', title: 'المبيعات', subtitle: 'البيع من الجاهز للبيع فقط — البيع الجزئي ومتعدد الموديلات.',
     listTitle: 'الفواتير', listHint: 'الأحدث الأول افتراضيًا.',
     actionHtml: '<button class="button" data-sale-kind="normal">＋ بيع جديد</button>',
     table: 'v_invoice_totals', select: 'invoice_id,invoice_number,invoice_date,customer_id,invoice_total,sale_kind',
@@ -2833,11 +2875,12 @@ client.auth.onAuthStateChange((event) => {
       return rows.map((r) => `<tr>
         <td><b>${escapeHtml(r.invoice_number)}</b></td>
         <td>${escapeHtml(customers.find((c) => c.id === r.customer_id)?.name || '—')}</td>
-        <td>${escapeHtml(r.invoice_date || '—')}</td>
+        <td>${fmtDate(r.invoice_date)}</td>
         <td>${escapeHtml(KIND(r.sale_kind))}</td>
         <td><b>${money2(r.invoice_total)}</b></td>
         <td><button class="table-button" data-nav="invoices">الفاتورة</button></td></tr>`);
     },
+    totals: (rows) => `<span>عدد الفواتير: <b>${qty(rows.length)}</b></span><span>إجمالي المبيعات: <b>${money2(rows.reduce((a, r) => a + Number(r.invoice_total || 0), 0))}</b></span>`,
     pre: async () => { window.__refCustomersCache = await refCustomers(); },
   });
 
@@ -2856,13 +2899,14 @@ client.auth.onAuthStateChange((event) => {
       return rows.map((r) => `<tr>
         <td><b>${escapeHtml(r.invoice_number)}</b></td>
         <td>${escapeHtml(customers.find((c) => c.id === r.customer_id)?.name || '—')}</td>
-        <td>${escapeHtml(r.invoice_date || '—')}</td>
+        <td>${fmtDate(r.invoice_date)}</td>
         <td>${escapeHtml(KIND(r.sale_kind))}</td>
         <td><b>${money2(r.invoice_total)}</b></td>
         <td>${money2(r.outstanding_total)}</td>
         <td><button type="button" class="button secondary" data-print-invoice="${escapeHtml(r.invoice_id)}">عرض / طباعة</button></td></tr>`);
     },
     pre: async () => { window.__refCustomersCache2 = await refCustomers(); },
+    totals: (rows) => `<span>عدد الفواتير: <b>${qty(rows.length)}</b></span><span>الإجمالي: <b>${money2(rows.reduce((a, r) => a + Number(r.invoice_total || 0), 0))}</b></span><span>المتبقي: <b>${money2(rows.reduce((a, r) => a + Number(r.outstanding_total || 0), 0))}</b></span>`,
     after: async () => {
       document.querySelectorAll('[data-print-invoice]').forEach((b) => b.onclick = () => {
         const fn = window.__printMasna3iInvoice;
@@ -2889,7 +2933,7 @@ client.auth.onAuthStateChange((event) => {
       const label = (id) => { const m = models.find((x) => x.id === id); return m ? `${m.code} — ${m.name}` : '—'; };
       return rows.map((r) => `<tr>
         <td><b>${escapeHtml(r.return_number)}</b></td>
-        <td>${escapeHtml(r.return_date || '—')}</td>
+        <td>${fmtDate(r.return_date)}</td>
         <td>${escapeHtml(customers.find((c) => c.id === r.customer_id)?.name || '—')}</td>
         <td>${escapeHtml(label(r.model_id))}</td>
         <td>${qty(r.quantity)}</td>
@@ -2898,6 +2942,7 @@ client.auth.onAuthStateChange((event) => {
         <td><span class="status-pill ${r.condition === 'damaged' ? 'neutral' : 'ok'}">${r.condition === 'damaged' ? 'تالف' : 'صالح للبيع'}</span></td>
         <td>${escapeHtml(r.reason || r.notes || '—')}</td></tr>`);
     },
+    totals: (rows) => `<span>عدد المرتجعات: <b>${qty(rows.length)}</b></span><span>القطع: <b>${qty(rows.reduce((a, r) => a + Number(r.quantity || 0), 0))}</b></span><span>القيمة: <b>${money2(rows.reduce((a, r) => a + Number(r.credit_amount || 0), 0))}</b></span>`,
     pre: async () => {
       window.__refCustomersCache3 = await refCustomers();
       window.__refModelsCache3 = await refModels();
@@ -2932,7 +2977,7 @@ client.auth.onAuthStateChange((event) => {
             : `<button type="button" class="table-button" data-clear-cheque="${escapeHtml(r.id)}">تحصيل الشيك</button>`;
         }
         return `<tr>
-        <td>${escapeHtml(r.collection_date || '—')}</td>
+        <td>${fmtDate(r.collection_date)}</td>
         <td>${escapeHtml(customers.find((c) => c.id === r.customer_id)?.name || '—')}</td>
         <td>${escapeHtml(r.reference || '—')}</td>
         <td>${method(r)}</td>
@@ -2941,6 +2986,7 @@ client.auth.onAuthStateChange((event) => {
         <td>${action}</td></tr>`;
       });
     },
+    totals: (rows) => `<span>عدد الحركات: <b>${qty(rows.length)}</b></span><span>إجمالي التحصيل: <b>${money2(rows.reduce((a, r) => a + Number(r.amount || 0), 0))}</b></span>`,
     pre: async () => {
       window.__refCustomersCache4 = await refCustomers();
       window.__refAccountsCache4 = await refAccounts();
@@ -2980,6 +3026,7 @@ client.auth.onAuthStateChange((event) => {
       <td>${money2(r.collected)}</td>
       <td><button class="table-button" data-basic-edit="customer" data-edit-id="${escapeHtml(r.customer_id)}">تعديل</button>
         <button class="table-button" data-account-statement="${escapeHtml(r.customer_id)}" data-account-type="customer">فتح الحساب</button></td></tr>`),
+    totals: (rows) => `<span>عدد العملاء: <b>${qty(rows.length)}</b></span><span>المطلوب: <b>${money2(rows.reduce((a, r) => a + Number(r.amount_due || 0), 0))}</b></span><span>لصالح العميل: <b>${money2(rows.reduce((a, r) => a + Number(r.customer_credit || 0), 0))}</b></span><span>التحصيلات: <b>${money2(rows.reduce((a, r) => a + Number(r.collected || 0), 0))}</b></span>`,
     after: async () => { bindInnerNav(); },
   });
 
@@ -2998,7 +3045,7 @@ client.auth.onAuthStateChange((event) => {
       const act = String(r.last_activity_date || '').replace('0001-01-01', '');
       return `<tr>
         <td><b>${escapeHtml(r.code)}</b></td>
-        <td>${escapeHtml(r.name)}<span class="subtext" style="display:block">آخر قص ${escapeHtml((r.last_cut_date || '—').slice(0, 10))} · آخر بيع ${escapeHtml((r.last_sale_date || '—').slice(0, 10))}</span></td>
+        <td>${escapeHtml(r.name)}<span class="subtext" style="display:block">آخر قص ${fmtDate(r.last_cut_date)} · آخر بيع ${fmtDate(r.last_sale_date)}</span></td>
         <td>${r.selling_price == null ? '—' : money2(r.selling_price)}</td>
         <td>${act ? escapeHtml(act.slice(0, 10)) : 'مفيش نشاط'}</td>
         <td>${qty(r.returns_count)}</td>
@@ -3023,13 +3070,14 @@ client.auth.onAuthStateChange((event) => {
     empty: 'لا توجد قصات مسجلة بعد.',
     rows: (rows) => rows.map((r) => `<tr>
       <td><b>${escapeHtml(r.document_number)}</b></td>
-      <td>${escapeHtml(r.cutting_date || '—')}</td>
+      <td>${fmtDate(r.cutting_date)}</td>
       <td>${escapeHtml(r.model_code)} — ${escapeHtml(r.model_name)}</td>
       <td>${qty(r.actual_pieces)}</td>
       <td>${qty(r.pieces_sold)}</td>
       <td>${qty(r.pieces_returned)}</td>
       <td><b>${qty(r.pieces_net)}</b></td>
       <td>${qty(r.pieces_remaining)}</td></tr>`),
+    totals: (rows) => `<span>عدد القصات: <b>${qty(rows.length)}</b></span><span>مقصوص: <b>${qty(rows.reduce((a, r) => a + Number(r.actual_pieces || 0), 0))}</b></span><span>اتباع: <b>${qty(rows.reduce((a, r) => a + Number(r.pieces_sold || 0), 0))}</b></span><span>متبقي: <b>${qty(rows.reduce((a, r) => a + Number(r.pieces_remaining || 0), 0))}</b></span>`,
   });
 })();
 
