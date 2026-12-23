@@ -49,3 +49,10 @@ npm run test:ui   # 21 فحص على الشاشات والفاتورة المط�
 مفيش ملف workflow في الريبو (توكن الـpush ماعندوش صلاحية `workflow`).
 تفعيل Pages مرة واحدة: **Settings → Pages → Source: Deploy from a branch → Branch: `main` / `(root)`**.
 `index.html` في الجذر، فالموقع بيطلع على `https://mntka00-afk.github.io/masna3i-lite/`.
+
+## الحالة (23 ديسمبر 2026)
+
+- **القاعدة مطبّقة ومتحقّق منها** على مشروع `gxzktpjojmrgedtpulrs`: 19 جدول · 15 دالة (10 عامة + 5 private) · 8 views · 6 enums · RLS مفعّل على 19/19 · 65 policy · 8/8 views بـ`security_invoker` · trigger `on_auth_user_created` شغال (مستخدم جديد → صف في `profiles`).
+- **الموقع شغّال**: https://mntka00-afk.github.io/masna3i-lite/ (Pages من فرع `main`).
+- **مفيش مستخدمين ولا بيانات في المشروع** — أول مستخدم يتعمل من Authentication → Users، وأول دخول يسأل على اسم المصنع.
+- ملاحظة إدارية: حذف مصنع فيه بيانات لازم بترتيب (الجداول المرجعية مش كلها `on delete cascade`)؛ العضوية بس بتتشال تلقائيًا مع المصنع أو مع المستخدم.
