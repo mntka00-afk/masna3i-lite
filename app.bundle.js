@@ -2770,12 +2770,26 @@ client.auth.onAuthStateChange((event) => {
     };
   }
 
+  async function lookupRefIds(ref, term) {
+    if (!ref) return [];
+    const cols = ref.cols || ['name', 'code'];
+    const ors = cols.map((c) => `${c}.ilike.%${term}%`).join(',');
+    const { data, error } = await client.from(ref.table).select('id').or(ors).limit(200);
+    if (error) return [];
+    return (data || []).map((r) => r.id);
+  }
+
   async function runQuery(spec, state) {
     let qy = client.from(spec.table).select(spec.select);
     const term = (state.q || '').trim();
-    if (term && spec.searchCols.length) {
+    if (term) {
       const safe = term.replace(/[%,()*]/g, ' ').trim();
-      if (safe) qy = qy.or(spec.searchCols.map((c) => `${c}.ilike.%${safe}%`).join(','));
+      const conds = safe ? spec.searchCols.map((c) => `${c}.ilike.%${safe}%`) : [];
+      if (safe && spec.refSearch) {
+        const ids = await lookupRefIds(spec.refSearch, safe);
+        if (ids.length) conds.push(`${spec.refSearch.fk}.in.(${ids.join(',')})`);
+      }
+      if (conds.length) qy = qy.or(conds.join(','));
     }
     if (spec.dateCol) {
       if (state.from) qy = qy.gte(spec.dateCol, state.from);
@@ -2865,9 +2879,10 @@ client.auth.onAuthStateChange((event) => {
     listTitle: 'الفواتير', listHint: 'الأحدث الأول افتراضيًا.',
     actionHtml: '<button class="button" data-sale-kind="normal">＋ بيع جديد</button>',
     table: 'v_invoice_totals', select: 'invoice_id,invoice_number,invoice_date,customer_id,invoice_total,sale_kind',
-    searchCols: ['invoice_number'], dateCol: 'invoice_date', defaultSort: 'invoice_date:desc',
+    searchCols: ['invoice_number'], refSearch: { table: 'customers', fk: 'customer_id', cols: ['name', 'code'] },
+    dateCol: 'invoice_date', defaultSort: 'invoice_date:desc',
     sorts: [['invoice_date:desc', 'الأحدث'], ['invoice_total:desc', 'الأكبر مبلغًا'], ['invoice_number:asc', 'رقم الفاتورة']],
-    placeholder: '⌕ ابحث برقم الفاتورة',
+    placeholder: '⌕ ابحث برقم الفاتورة أو اسم العميل',
     headers: ['الفاتورة', 'العميل', 'التاريخ', 'النوع', 'الإجمالي', ''],
     empty: 'لا توجد مبيعات حتى الآن.',
     rows: (rows) => {
@@ -2889,9 +2904,10 @@ client.auth.onAuthStateChange((event) => {
     id: 'invoices', title: 'الفواتير', subtitle: 'سجل المستندات وفواتير البيع وتفاصيلها والطباعة.',
     listTitle: 'كل الفواتير', listHint: 'الأحدث الأول افتراضيًا.',
     table: 'v_invoice_balances', select: 'invoice_id,invoice_number,invoice_date,customer_id,sale_kind,invoice_total,outstanding_total',
-    searchCols: ['invoice_number'], dateCol: 'invoice_date', defaultSort: 'invoice_date:desc',
+    searchCols: ['invoice_number'], refSearch: { table: 'customers', fk: 'customer_id', cols: ['name', 'code'] },
+    dateCol: 'invoice_date', defaultSort: 'invoice_date:desc',
     sorts: [['invoice_date:desc', 'الأحدث'], ['outstanding_total:desc', 'الأكبر متبقي'], ['invoice_number:asc', 'رقم الفاتورة']],
-    placeholder: '⌕ ابحث برقم الفاتورة',
+    placeholder: '⌕ ابحث برقم الفاتورة أو اسم العميل',
     headers: ['الفاتورة', 'العميل', 'التاريخ', 'النوع', 'الإجمالي', 'المتبقي', ''],
     empty: 'لا توجد فواتير حتى الآن.',
     rows: (rows) => {
@@ -2922,9 +2938,10 @@ client.auth.onAuthStateChange((event) => {
     listTitle: 'كل المرتجعات', listHint: 'الأحدث الأول افتراضيًا.',
     actionHtml: '<button class="button" id="newReturnBtn">＋ مرتجع جديد</button>',
     table: 'returns', select: 'id,return_number,return_date,customer_id,model_id,quantity,unit_price,credit_amount,condition,reason,notes',
-    searchCols: ['return_number', 'reason'], dateCol: 'return_date', defaultSort: 'return_date:desc',
+    searchCols: ['return_number', 'reason'], refSearch: { table: 'customers', fk: 'customer_id', cols: ['name', 'code'] },
+    dateCol: 'return_date', defaultSort: 'return_date:desc',
     sorts: [['return_date:desc', 'الأحدث'], ['credit_amount:desc', 'الأكبر قيمة'], ['return_number:asc', 'رقم المستند']],
-    placeholder: '⌕ ابحث برقم المستند أو السبب',
+    placeholder: '⌕ ابحث برقم المستند أو السبب أو اسم العميل',
     headers: ['رقم المستند', 'التاريخ', 'العميل', 'الموديل', 'القطع', 'سعر القطعة', 'القيمة', 'الحالة', 'السبب'],
     empty: 'مفيش مرتجعات مسجلة.',
     rows: (rows) => {
@@ -2959,9 +2976,10 @@ client.auth.onAuthStateChange((event) => {
     listTitle: 'آخر حركات التحصيل', listHint: 'الأحدث الأول افتراضيًا.',
     actionHtml: '<button class="button" data-open-customer-picker>＋ تحصيل من عميل</button>',
     table: 'collections', select: 'id,collection_date,customer_id,account_id,amount,reference,created_at,reversal_of_id,payment_method,cheque_cleared_at,sale_id',
-    searchCols: ['reference'], dateCol: 'collection_date', defaultSort: 'collection_date:desc',
+    searchCols: ['reference'], refSearch: { table: 'customers', fk: 'customer_id', cols: ['name', 'code'] },
+    dateCol: 'collection_date', defaultSort: 'collection_date:desc',
     sorts: [['collection_date:desc', 'الأحدث'], ['amount:desc', 'الأكبر مبلغًا']],
-    placeholder: '⌕ ابحث بالمرجع',
+    placeholder: '⌕ ابحث بالمرجع أو اسم العميل',
     headers: ['التاريخ', 'العميل', 'المرجع', 'طريقة الدفع', 'القيمة', 'الحالة', ''],
     empty: 'لا توجد تحصيلات حتى الآن.',
     rows: (rows) => {
