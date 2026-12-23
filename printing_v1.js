@@ -130,7 +130,7 @@
       + thermalRows
       + '<div class="th-totals">' + rowsHtml(rows) + '</div>'
       + '<footer>إعادة الطباعة لا تنشئ حركة جديدة.</footer>'
-      + '<div class="th-approval"><img class="th-ad-mark" src="./khyoot-mark.svg" alt="" aria-hidden="true" /><span class="th-ad-name">خيوط</span>' + (FACTORY_PHONE ? '<span class="th-ad-ph">' + esc(FACTORY_PHONE) + '</span>' : '') + '</div></article>';
+      + '<div class="th-approval"><img class="th-ad-mark" src="./khyoot_mark_small.svg" alt="" aria-hidden="true" /><img class="th-ad-word" src="./khyoot_wordmark_black.svg" alt="خيوط" />' + (FACTORY_PHONE ? '<span class="th-ad-ph">' + esc(FACTORY_PHONE) + '</span>' : '') + '</div></article>';
 
     document.getElementById('invoicePrintRoot')?.remove();
     document.body.classList.remove('view-thermal');
