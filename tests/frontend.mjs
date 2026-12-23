@@ -100,7 +100,7 @@ async function boot(withSession = true) {
   await w.route();
   await sleep(30);
   const navCount = w.document.querySelectorAll('.nav-item').length;
-  ok('الهيكل فيه ١٠ شاشات', navCount === 10, `nav=${navCount}`);
+  ok('الهيكل فيه ١١ شاشة', navCount === 11, `nav=${navCount}`);
 
   const views = [
     ['ready', 'جاهز للبيع', '160'],

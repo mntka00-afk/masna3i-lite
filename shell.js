@@ -30,6 +30,7 @@ const NAV = [
   ['cutting', '✂', 'القص'],
   ['cuts', '◫', 'القصات'],
   ['models', '✦', 'الموديلات'],
+  ['suppliers', '▦', 'الموردين'],
   ['opening', '◐', 'أرصدة البداية'],
   ['customers', '●', 'العملاء'],
 ];
@@ -37,7 +38,7 @@ const NAV = [
 const NAV_GROUPS = [
   { label: 'البيع والتحصيل', ids: ['ready', 'sales', 'customers', 'invoices', 'returns', 'collections'] },
   { label: 'الإنتاج', ids: ['cutting', 'cuts', 'models'] },
-  { label: 'البيانات', ids: ['opening'] },
+  { label: 'البيانات', ids: ['suppliers', 'opening'] },
 ];
 
 const ROUTES = {
@@ -50,6 +51,7 @@ const ROUTES = {
   cuts: 'cutsTraceView',
   models: 'modelsView',
   opening: 'openingLiteView',
+  suppliers: 'suppliersView',
   customers: 'customersView',
 };
 
@@ -388,9 +390,10 @@ async function renderRoute(force = false) {
   const key = location.hash.replace('#', '') || 'ready';
   if (!document.getElementById('view')) await buildShell();
   if (token !== renderToken) return;
-  setActiveNav(key);
+  const routeKey = key.startsWith('supplier-') ? 'suppliers' : key;
+  setActiveNav(routeKey);
   loadMoneyChip();
-  const loader = window[ROUTES[key]];
+  const loader = key.startsWith('supplier-') ? window.supplierStatementView : window[ROUTES[key]];
   if (typeof loader !== 'function') { setStatus(`الشاشة غير جاهزة: ${key}`, 'error'); return; }
   const view = document.getElementById('view');
   if (view) view.innerHTML = '<div class="panel empty-state"><b>جارٍ فتح الشاشة…</b><span>بنحمّل البيانات، استنى لحظة.</span></div>';
