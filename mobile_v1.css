@@ -92,3 +92,5 @@
 .list-totals b{color:#17202b}
 .list-result-count.warn{background:#fff7e6;color:#8a6d1f;border:1px solid #f2dfae}
 .list-toolbar .button.secondary{white-space:nowrap}
+.list-dates input.invalid{border-color:#b42318;background:#fff5f5}
+.list-dates input::placeholder{color:#a0a8b3;font-size:11px}

@@ -34,7 +34,7 @@
   function toolbarHtml(id, { placeholder = '⌕ ابحث', sorts = [], hasDate = true } = {}) {
     return `<div class="list-toolbar" data-toolbar="${id}">
       <input class="list-search" id="${id}-q" placeholder="${escapeHtml(placeholder)}" autocomplete="off" />
-      ${hasDate ? `<div class="list-dates"><label>من<input id="${id}-from" type="date" /></label><label>إلى<input id="${id}-to" type="date" /></label></div>` : ''}
+      ${hasDate ? `<div class="list-dates"><label>من<input id="${id}-from" type="text" inputmode="numeric" placeholder="يوم/شهر/سنة" maxlength="10" autocomplete="off" /></label><label>إلى<input id="${id}-to" type="text" inputmode="numeric" placeholder="يوم/شهر/سنة" maxlength="10" autocomplete="off" /></label></div>` : ''}
       <select id="${id}-sort" class="list-sort">${sorts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
       <button type="button" class="button secondary" id="${id}-clear">مسح</button>
       <button type="button" class="button secondary" id="${id}-export" title="تصدير القايمة إلى Excel">⤓ Excel</button>
@@ -49,8 +49,16 @@
     let t = null;
     const fire = () => { clearTimeout(t); t = setTimeout(refresh, 300); };
     if (q) q.addEventListener('input', (e) => { state.q = e.currentTarget.value; fire(); });
-    if (from) from.addEventListener('change', (e) => { state.from = e.currentTarget.value; refresh(); });
-    if (to) to.addEventListener('change', (e) => { state.to = e.currentTarget.value; refresh(); });
+    const applyDate = (input, key) => {
+      if (!input) return;
+      const parsed = parseDateInput(input.value);
+      input.classList.toggle('invalid', !parsed.ok);
+      if (!parsed.ok) return;              /* تاريخ مش مفهوم: منفلترش بيه */
+      state[key] = parsed.iso || '';
+      refresh();
+    };
+    if (from) from.addEventListener('change', (e) => applyDate(e.currentTarget, 'from'));
+    if (to) to.addEventListener('change', (e) => applyDate(e.currentTarget, 'to'));
     if (sort) sort.addEventListener('change', (e) => { state.sort = e.currentTarget.value; refresh(); });
     const exp = document.getElementById(`${id}-export`);
     if (exp) exp.onclick = () => { const e = getExport && getExport(); if (e) exportCsv(e.name, e.headers, e.rows); };
@@ -59,6 +67,19 @@
       if (q) q.value = ''; if (from) from.value = ''; if (to) to.value = '';
       refresh();
     };
+  }
+
+  /* حقل التاريخ نصّي بشكل واحد: يوم/شهر/سنة → YYYY-MM-DD */
+  function parseDateInput(v) {
+    const t = String(v || '').trim();
+    if (!t) return { iso: '', ok: true };
+    const m = t.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+    if (!m) return { iso: null, ok: false };
+    const d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+    if (mo < 1 || mo > 12 || d < 1 || d > 31) return { iso: null, ok: false };
+    const dt = new Date(Date.UTC(y, mo - 1, d));
+    if (dt.getUTCDate() !== d || dt.getUTCMonth() !== mo - 1) return { iso: null, ok: false };
+    return { iso: `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`, ok: true };
   }
 
   async function lookupRefIds(ref, term) {
