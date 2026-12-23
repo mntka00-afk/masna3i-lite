@@ -206,6 +206,49 @@ await as(A, async () => {
     [ob.id,'2026-12-01',null,null,modelId,100,120,null,null]), 'اتُّجر');
 });
 
+// ---- مرتجع الموديل (مستقل عن الفاتورة) ----
+await as(A, async () => {
+  const before = await one('select ready_pieces from v_ready_balances where model_id=$1', [modelId]);
+  const dueBefore = await one('select amount_due from v_customer_account_balances where customer_id=$1', [globalThis.customerId]);
+  await q(`select post_model_return($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    ['MRET-001', globalThis.customerId, modelId, 5, 250, '2026-12-23', 'resellable', 'مقاس غلط', null]);
+  const after = await one('select ready_pieces from v_ready_balances where model_id=$1', [modelId]);
+  const dueAfter = await one('select amount_due from v_customer_account_balances where customer_id=$1', [globalThis.customerId]);
+  ok('M1) مرتجع موديل 5 قطع صالحة → المخزون +5',
+     Number(after.ready_pieces) === Number(before.ready_pieces) + 5, `${before.ready_pieces} → ${after.ready_pieces}`);
+  ok('M2) ورصيد العميل نقص 1,250',
+     Number(dueAfter.amount_due) === Number(dueBefore.amount_due) - 1250, `${dueBefore.amount_due} → ${dueAfter.amount_due}`);
+
+  const before2 = await one('select ready_pieces from v_ready_balances where model_id=$1', [modelId]);
+  await q(`select post_model_return($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    ['MRET-002', globalThis.customerId, modelId, 3, 250, '2026-12-23', 'damaged', 'تالف', null]);
+  const after2 = await one('select ready_pieces from v_ready_balances where model_id=$1', [modelId]);
+  ok('M3) مرتجع تالف → المخزون مااتغيرش', Number(after2.ready_pieces) === Number(before2.ready_pieces),
+     `${before2.ready_pieces} → ${after2.ready_pieces}`);
+
+  const act = await one('select last_cut_date, last_sale_date, last_return_date, returns_count, pieces_sold from v_model_activity where model_id=$1', [modelId]);
+  ok('M4) نشاط الموديل: آخر قص/بيع/مرتجع وعدد المرتجعات',
+     !!act.last_cut_date && !!act.last_sale_date && !!act.last_return_date && Number(act.returns_count) >= 3,
+     `cut=${act.last_cut_date} sale=${act.last_sale_date} ret=${act.last_return_date} count=${act.returns_count}`);
+
+  const again = await one(`select post_model_return($1,$2,$3,$4,$5,$6,$7,$8,$9) r`,
+    ['MRET-001', globalThis.customerId, modelId, 5, 250, '2026-12-23', 'resellable', 'مقاس غلط', null]);
+  const cnt = await one(`select count(*)::int c from returns where return_number='MRET-001'`);
+  ok('M5) نفس الطلب بنفس الرقم = نفس المستند', cnt.c === 1 && !!again.r);
+
+  await expectError('M6) رقم مرتجع مكرر ببيانات مختلفة مرفوض', () => q(`select post_model_return($1,$2,$3,$4,$5,$6,$7,$8,$9)`,
+    ['MRET-001', globalThis.customerId, modelId, 9, 250, '2026-12-23', 'resellable', null, null]), 'مستخدم بالفعل');
+
+  // مرتجع أكبر من المباع مسموح (بضاعة راجعة من فترة سابقة) — قاعدة مقصودة
+  const okBig = await one(`select post_model_return($1,$2,$3,$4,$5,$6,$7,$8,$9) r`,
+    ['MRET-003', globalThis.customerId, modelId, 30, 240, '2026-12-23', 'resellable', 'بضاعة قديمة', null]);
+  ok('M7) مرتجع أكبر من المباع مسموح (بدون سقف)', !!okBig.r);
+
+  const linked = await q(`select id, customer_id, model_id, quantity, unit_price, credit_amount, condition, sale_id from returns where return_number in ('MRET-001','MRET-002')`);
+  ok('M8) كل حقول المرتجع متسجلة', linked.length === 2 && linked.every((r) => r.customer_id && r.model_id && Number(r.quantity) > 0 && r.credit_amount !== null && r.condition),
+     linked.map((r) => `${r.quantity}×${r.unit_price}=${r.credit_amount}/${r.condition}`).join(' , '));
+});
+
 console.log(results.join('\n'));
 console.log(`\n${failures === 0 ? '✅ كل السيناريوهات نجحت' : '❌ فيه ' + failures + ' فشل'} (${results.length} فحص)`);
 process.exit(failures === 0 ? 0 : 1);

@@ -22,7 +22,9 @@ const DATA = {
   invoice_lines: [{ id: 'il1', invoice_id: 'inv1', model_id: 'm1', quantity: 50, unit_price: 250, line_total: 12500, agreed_line_total: null }],
   sales: [{ id: 'sale1', customer_id: 'c1', external_customer_name: null, notes: null, sale_kind: 'normal_sale' }],
   sale_lines: [{ id: 'sl1', sale_id: 'sale1', model_id: 'm1', quantity: 50, unit_price: 250 }],
-  returns: [{ id: 'ret1', sale_id: 'sale1', return_number: 'RET-001', return_date: '2026-12-23', notes: 'مقاس غلط', return_lines: [{ sale_line_id: 'sl1', quantity: 10, financial_credit_amount: 2500 }] }],
+  returns: [{ id: 'ret1', sale_id: 'sale1', customer_id: 'c1', model_id: 'm1', return_number: 'RET-001', return_date: '2026-12-23', quantity: 10, unit_price: 250, credit_amount: 2500, condition: 'resellable', reason: 'مقاس غلط', notes: 'مقاس غلط', return_lines: [{ sale_line_id: 'sl1', quantity: 10, financial_credit_amount: 2500 }] }],
+  v_model_activity: [{ factory_id: 'f1', model_id: 'm1', code: '101', name: 'عباية كلاسيك', active: true, selling_price: 250, last_cut_date: '2026-12-22', last_sale_date: '2026-12-23', last_return_date: '2026-12-23', returns_count: 1, pieces_sold: 50, last_activity_date: '2026-12-23' }],
+  v_customer_model_last_price: [{ customer_id: 'c1', model_id: 'm1', last_price: 250, last_sale_date: '2026-12-23' }],
   return_lines: [{ return_id: 'ret1', sale_line_id: 'sl1', quantity: 10, financial_credit_amount: 2500 }],
   collections: [{ id: 'col1', collection_date: '2026-12-23', account_id: 'a1', amount: 5000, reference: 'RCPT-1', created_at: '2026-12-23T10:00:00Z', reversal_of_id: null }],
   v_customer_account_balances: [{ customer_id: 'c1', code: 'C-001', name: 'أحمد', opening_receivable: 0, billed_sales: 12500, collected: 5000, return_credits: 2500, amount_due: 5000, customer_credit: 0 }],
@@ -137,8 +139,10 @@ async function boot(withSession = true) {
   await w.openSaleDiscountReturn({ invoiceId: 'inv1' });
   await sleep(60);
   const ret = w.document.getElementById('returnModal')?.innerHTML || '';
-  ok('نافذة المرتجع بتفتح على الفاتورة', ret.includes('تسجيل مرتجع') && ret.includes('المتاح للإرجاع'), ret.slice(0, 80));
-  ok('الكمية المتاحة للإرجاع = 40', ret.includes('>40<'));
+  ok('نافذة المرتجع بتفتح على الفاتورة', ret.includes('تسجيل مرتجع') && ret.includes('مرتبط بفاتورة'), ret.slice(0, 80));
+  ok('قايمة الموديلات فيها سطر النشاط', ret.includes('آخر قص') && ret.includes('آخر بيع') && ret.includes('مرتجعات'));
+  ok('فيه عدد القطع وسعر القطعة والإجمالي', ret.includes('عدد القطع') && ret.includes('سعر القطعة') && ret.includes('قيمة المرتجع'));
+  ok('مفيش اختيار فاتورة إجباري في الفورم', !ret.includes('اختر الفاتورة'));
   w.document.getElementById('returnModal')?.remove();
 
   ok('مفيش أخطاء JS في الكونسول', errors.length === 0, errors.join(' | ').slice(0, 200));

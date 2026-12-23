@@ -100,7 +100,7 @@
 
     const returnBlock = returnDocs.length
       ? '<section class="invoice-total" style="margin-top:14px"><p><b>مرتجعات على هذه الفاتورة</b></p></section><table><thead><tr><th>رقم المستند</th><th>التاريخ</th><th>القطع</th><th>القيمة</th><th>السبب</th></tr></thead><tbody>'
-        + returnDocs.map((d) => '<tr><td><b>' + esc(d.return_number) + '</b> ' + (returnReversed.has(d.id) ? '<small class="rev-flag">(معكوس)</small>' : '<button type="button" class="inv-rev" data-rev-return="' + esc(d.id) + '">عكس</button>') + '</td><td>' + esc(d.return_date || '—') + '</td><td>' + String(d.pieces) + '</td><td>' + money(d.credit) + '</td><td>' + esc(d.notes || '—') + '</td></tr>').join('')
+        + returnDocs.map((d) => '<tr><td><b>' + esc(d.return_number) + '</b> ' + '' + '</td><td>' + esc(d.return_date || '—') + '</td><td>' + String(d.pieces) + '</td><td>' + money(d.credit) + '</td><td>' + esc(d.notes || '—') + '</td></tr>').join('')
         + '</tbody></table>'
       : '';
     const discountBlock = discounts.length
