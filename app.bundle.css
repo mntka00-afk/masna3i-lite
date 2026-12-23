@@ -95,6 +95,13 @@ body.view-thermal .invoice-a4-frame{display:none!important}
   body.printing-invoice .invoice-a4-frame{width:100%!important;height:auto!important;min-height:1123px!important;box-shadow:none!important;margin:0!important}
 }
 
+/* سطر اعتماد خيوط أسفل 80mm — صغير، رمادي غامق، من غير باركود */
+.invoice-sheet.thermal .th-approval{display:flex;align-items:center;justify-content:center;gap:3mm;margin-top:2mm;padding-top:1.2mm;border-top:1px dotted #999;color:#333;font-size:8px;line-height:1}
+.invoice-sheet.thermal .th-ad-mark{width:3mm;height:3mm;display:block;filter:grayscale(1)}
+.invoice-sheet.thermal .th-ad-name{font-size:8px;color:#333}
+.invoice-sheet.thermal .th-ad-ph{font-size:8px;color:#333;direction:ltr;unicode-bidi:isolate}
+@media print{.invoice-sheet.thermal .th-approval,.invoice-sheet.thermal .th-ad-name,.invoice-sheet.thermal .th-ad-ph{color:#000}}
+
 /* ===== brand_v1.css ===== */
 /* هوية ريتاج البصرية — ألوان وشكل فقط، مفيش أي منطق محاسبي أو تغيير في البيانات. */
 :root{
@@ -178,6 +185,11 @@ table tbody td{border-bottom:1px solid #EFEAE0!important;color:var(--brand-graph
 .auth-card .global-status.info{color:var(--brand-green)!important;background:#EAF1F0!important;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.7}
 .auth-card .global-status.error{background:#FBEDEB;border-radius:10px;padding:10px 12px;font-size:12px}
 .auth-card .global-status:empty{display:none!important;background:none!important;padding:0!important;min-height:0!important}
+
+/* زرار بيانات المصنع (كان div) */
+button.factory-chip{width:100%;text-align:right;font:inherit;display:block;cursor:pointer;border:1px solid transparent;transition:background .15s ease,border-color .15s ease}
+button.factory-chip:hover{background:#eef1f4!important;border-color:#dfe4ea}
+button.factory-chip b,button.factory-chip span{text-align:right}
 
 /* ===== mobile_v1.css ===== */
 /* mobile_v1.css — قشرة الموبايل (390×844 أولًا) */

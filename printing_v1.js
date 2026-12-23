@@ -118,6 +118,7 @@
       + (sale?.notes ? '<div class="invoice-note"><b>ملاحظات:</b> ' + esc(sale.notes) + '</div>' : '')
       + '<footer>مصنعي — إعادة الطباعة لا تنشئ حركة جديدة. المرتجع والخصم مستندان منفصلان ومستقلان عن هذه الفاتورة.</footer></article>';
 
+    const FACTORY_PHONE = String((window.__masna3iState && window.__masna3iState.factory && window.__masna3iState.factory.phone) || '').trim();
     const thermalRows = '<table class="th-lines"><thead><tr><th>الصنف</th><th>كمية</th><th>قيمة</th></tr></thead><tbody>'
       + (l.data || []).map((x) => {
         const md = models.find((z) => z.id === x.model_id);
@@ -128,7 +129,8 @@
       + '<div class="th-meta"><p>فاتورة بيع رقم <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>العميل: ' + esc(customer) + '</p></div>'
       + thermalRows
       + '<div class="th-totals">' + rowsHtml(rows) + '</div>'
-      + '<footer>إعادة الطباعة لا تنشئ حركة جديدة.</footer></article>';
+      + '<footer>إعادة الطباعة لا تنشئ حركة جديدة.</footer>'
+      + '<div class="th-approval"><img class="th-ad-mark" src="./khyoot-mark.svg" alt="" aria-hidden="true" /><span class="th-ad-name">خيوط</span>' + (FACTORY_PHONE ? '<span class="th-ad-ph">' + esc(FACTORY_PHONE) + '</span>' : '') + '</div></article>';
 
     document.getElementById('invoicePrintRoot')?.remove();
     document.body.classList.remove('view-thermal');
@@ -136,7 +138,7 @@
     const root = document.getElementById('invoicePrintRoot');
 
     /* ===== A4: قالب «أ» جوه iframe مستقل (ستايلاته و@page بتاعته مايتعارضوش مع البرنامج) ===== */
-    const FACTORY_PHONE = '0115 396 9767';
+    /* رقم المصنع من إعدادات المصنع (مش رقم ثابت) */
     const a4Data = {
       invoice_number: inv.invoice_number,
       invoice_date: inv.invoice_date,

@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" role="img" aria-label="خيوط">
+  <g fill="none" stroke="#3A3A3A" stroke-width="2.1" stroke-linecap="round">
+    <path d="M4 11c6-5 12-5 18 0M4 16c6-5 12-5 18 0M4 21c6-5 12-5 18 0"/>
+    <path d="M9 7c3 6 3 12 0 18" opacity=".55"/>
+  </g>
+</svg>

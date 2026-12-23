@@ -277,7 +277,51 @@ function onboardingScreen() {
     await route();
   });
   document.getElementById('logout').onclick = async () => { await client.auth.signOut(); await route(); };
+  const fsBtn = document.getElementById('factorySettings');
+  if (fsBtn) fsBtn.onclick = () => openFactorySettings();
 }
+
+/* ---------- بيانات المصنع (الاسم + رقم الفون) ---------- */
+async function openFactorySettings() {
+  if (!state.factory?.id) { setStatus('مفيش مصنع مرتبط بالحساب.', 'error'); return; }
+  document.getElementById('factorySettingsModal')?.remove();
+  const modal = document.createElement('div');
+  modal.id = 'factorySettingsModal';
+  modal.className = 'modal-backdrop';
+  modal.innerHTML = `<div class="modal-card" role="dialog" aria-modal="true">
+    <div class="modal-head"><div><h3>بيانات المصنع</h3><span>الاسم ورقم الفون اللي بيطلعوا في الفواتير.</span></div><button type="button" class="modal-close" data-close-fs>×</button></div>
+    <form id="factorySettingsForm" class="modal-form">
+      <label>اسم المصنع*<input name="name" required maxlength="160" value="${escapeHtml(state.factory.name || '')}" /></label>
+      <label>رقم الفون (يُطبع أسفل الفاتورة)<input name="phone" maxlength="40" inputmode="tel" value="${escapeHtml(state.factory.phone || '')}" placeholder="01xxxxxxxxx" /></label>
+      <div id="factorySettingsStatus" class="modal-status"></div>
+      <div class="modal-actions"><button type="button" class="button secondary" data-close-fs>إلغاء</button><button type="submit" class="button">حفظ</button></div>
+    </form></div>`;
+  document.body.appendChild(modal);
+  const close = () => modal.remove();
+  modal.querySelectorAll('[data-close-fs]').forEach((b) => b.onclick = close);
+  modal.addEventListener('click', (e) => { if (e.target === modal) close(); });
+  modal.querySelector('#factorySettingsForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const fd = new FormData(e.currentTarget);
+    const status = modal.querySelector('#factorySettingsStatus');
+    const payload = {
+      name: String(fd.get('name') || '').trim(),
+      phone: String(fd.get('phone') || '').trim() || null,
+    };
+    if (!payload.name) { status.className = 'modal-status error'; status.textContent = 'اسم المصنع مطلوب.'; return; }
+    status.className = 'modal-status info';
+    status.textContent = 'جارٍ الحفظ…';
+    const { error } = await client.from('factories').update(payload).eq('id', state.factory.id);
+    if (error) { status.className = 'modal-status error'; status.textContent = `تعذر الحفظ: ${error.message}`; return; }
+    state.factory = { ...state.factory, ...payload };
+    writeFactoryCache(state.user?.id, state.membership, state.factory);
+    const chip = document.querySelector('.factory-chip b');
+    if (chip) chip.textContent = payload.name;
+    close();
+    setStatus('اتحفظت بيانات المصنع.', 'ok');
+  });
+}
+window.openFactorySettings = openFactorySettings;
 
 /* ---------- الهيكل ---------- */
 async function buildShell() {
@@ -295,7 +339,7 @@ async function buildShell() {
       <aside class="sidebar">
         <div class="side-brand"><span class="brand-mark">م</span><div><b>مصنعي</b><small>لايت · إدارة أسهل</small></div></div>
         <nav>${groupedNav}</nav>
-        <div class="side-footer"><div class="factory-chip"><b>${escapeHtml(state.factory?.name || 'المصنع')}</b><span>${escapeHtml(state.membership?.role || '')}</span></div><button id="logout" class="logout">↪ تسجيل الخروج</button></div>
+        <div class="side-footer"><button type="button" class="factory-chip" id="factorySettings" title="بيانات المصنع"><b>${escapeHtml(state.factory?.name || 'المصنع')}</b><span>${escapeHtml(state.membership?.role || '')}</span></button><button id="logout" class="logout">↪ تسجيل الخروج</button></div>
       </aside>
       <main class="content-shell">
         <header class="topbar"><div class="topbar-lead"><button id="navToggle" class="icon-button nav-toggle" aria-label="القائمة" title="القائمة">☰</button><div><span class="crumb">مصنعي /</span><h1 id="pageHeading">جاهز للبيع</h1></div></div><div class="top-actions"><button id="refresh" class="icon-button" title="تحديث">↻</button><div class="user-chip"><span class="avatar">${escapeHtml((email[0] || 'م').toUpperCase())}</span><div><b>${escapeHtml(email || 'المستخدم')}</b><small>${escapeHtml(todayLabel)}</small></div></div></div></header>
@@ -359,6 +403,7 @@ function bindNavigation() {
 }
 function bindInnerNav() { bindNavigation(); }
 window.renderRoute = renderRoute;
+window.__masna3iState = state;
 
 /* ---------- تعديل سريع للموديل / العميل ---------- */
 async function openBasicEdit(kind, id) {
@@ -462,7 +507,7 @@ async function route() {
     let memberships = null;
     let error = null;
     ({ data: memberships, error } = await client.from('factory_memberships')
-      .select('factory_id,role,active,factories(id,name,active)').eq('user_id', session.user.id).eq('active', true));
+      .select('factory_id,role,active,factories(id,name,active,phone)').eq('user_id', session.user.id).eq('active', true));
     let factory = memberships?.[0]?.factories || null;
     if (error || (memberships?.length && !factory)) {
       /* لو القراءة المتداخلة مش مسموحة في RLS: نفس الاستعلامين القدام */
@@ -471,7 +516,7 @@ async function route() {
       if (error) { clearFactoryCache(); return loginScreen(`تعذر قراءة صلاحية المصنع: ${error.message}`); }
       if (!memberships?.length) { clearFactoryCache(); return onboardingScreen(); }
       const { data: factories, error: factoryError } = await client.from('factories')
-        .select('id,name,active').eq('id', memberships[0].factory_id).limit(1);
+        .select('id,name,active,phone').eq('id', memberships[0].factory_id).limit(1);
       if (factoryError) { clearFactoryCache(); return loginScreen(`تعذر قراءة المصنع: ${factoryError.message}`); }
       factory = factories?.[0] || null;
     }

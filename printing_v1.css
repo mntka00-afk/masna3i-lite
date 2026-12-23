@@ -69,3 +69,10 @@ body.view-thermal .invoice-a4-frame{display:none!important}
   body.printing-thermal .invoice-a4-frame{display:none!important}
   body.printing-invoice .invoice-a4-frame{width:100%!important;height:auto!important;min-height:1123px!important;box-shadow:none!important;margin:0!important}
 }
+
+/* سطر اعتماد خيوط أسفل 80mm — صغير، رمادي غامق، من غير باركود */
+.invoice-sheet.thermal .th-approval{display:flex;align-items:center;justify-content:center;gap:3mm;margin-top:2mm;padding-top:1.2mm;border-top:1px dotted #999;color:#333;font-size:8px;line-height:1}
+.invoice-sheet.thermal .th-ad-mark{width:3mm;height:3mm;display:block;filter:grayscale(1)}
+.invoice-sheet.thermal .th-ad-name{font-size:8px;color:#333}
+.invoice-sheet.thermal .th-ad-ph{font-size:8px;color:#333;direction:ltr;unicode-bidi:isolate}
+@media print{.invoice-sheet.thermal .th-approval,.invoice-sheet.thermal .th-ad-name,.invoice-sheet.thermal .th-ad-ph{color:#000}}

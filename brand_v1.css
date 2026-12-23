@@ -80,3 +80,8 @@ table tbody td{border-bottom:1px solid #EFEAE0!important;color:var(--brand-graph
 .auth-card .global-status.info{color:var(--brand-green)!important;background:#EAF1F0!important;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.7}
 .auth-card .global-status.error{background:#FBEDEB;border-radius:10px;padding:10px 12px;font-size:12px}
 .auth-card .global-status:empty{display:none!important;background:none!important;padding:0!important;min-height:0!important}
+
+/* زرار بيانات المصنع (كان div) */
+button.factory-chip{width:100%;text-align:right;font:inherit;display:block;cursor:pointer;border:1px solid transparent;transition:background .15s ease,border-color .15s ease}
+button.factory-chip:hover{background:#eef1f4!important;border-color:#dfe4ea}
+button.factory-chip b,button.factory-chip span{text-align:right}
