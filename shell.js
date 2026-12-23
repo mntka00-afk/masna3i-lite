@@ -281,6 +281,24 @@ function onboardingScreen() {
   if (fsBtn) fsBtn.onclick = () => openFactorySettings();
 }
 
+/* ---------- رصيد الخزنة + شيكات تحت التحصيل ---------- */
+async function loadMoneyChip() {
+  const cashEl = document.getElementById('cashBalance');
+  const chequeEl = document.getElementById('chequeBalance');
+  if (!cashEl) return;
+  const { data, error } = await client.from('v_money_balances').select('kind,balance');
+  if (error) { cashEl.textContent = '—'; return; }
+  const sum = (kind) => (data || []).filter((r) => r.kind === kind)
+    .reduce((a, r) => a + Number(r.balance || 0), 0);
+  const cash = sum('cash');
+  const cheque = sum('cheque_under_collection');
+  cashEl.textContent = money(cash);
+  cashEl.classList.toggle('negative', cash < 0);
+  chequeEl.textContent = cheque ? `شيكات تحت التحصيل ${money(cheque)}` : '';
+  chequeEl.style.display = cheque ? '' : 'none';
+}
+window.refreshMoneyChip = loadMoneyChip;
+
 /* ---------- بيانات المصنع (الاسم + رقم الفون) ---------- */
 async function openFactorySettings() {
   if (!state.factory?.id) { setStatus('مفيش مصنع مرتبط بالحساب.', 'error'); return; }
@@ -342,7 +360,7 @@ async function buildShell() {
         <div class="side-footer"><button type="button" class="factory-chip" id="factorySettings" title="بيانات المصنع"><b>${escapeHtml(state.factory?.name || 'المصنع')}</b><span>${escapeHtml(state.membership?.role || '')}</span></button><button id="logout" class="logout">↪ تسجيل الخروج</button></div>
       </aside>
       <main class="content-shell">
-        <header class="topbar"><div class="topbar-lead"><button id="navToggle" class="icon-button nav-toggle" aria-label="القائمة" title="القائمة">☰</button><div><span class="crumb">مصنعي /</span><h1 id="pageHeading">جاهز للبيع</h1></div></div><div class="top-actions"><button id="refresh" class="icon-button" title="تحديث">↻</button><div class="user-chip"><span class="avatar">${escapeHtml((email[0] || 'م').toUpperCase())}</span><div><b>${escapeHtml(email || 'المستخدم')}</b><small>${escapeHtml(todayLabel)}</small></div></div></div></header>
+        <header class="topbar"><div class="topbar-lead"><button id="navToggle" class="icon-button nav-toggle" aria-label="القائمة" title="القائمة">☰</button><div><span class="crumb">مصنعي /</span><h1 id="pageHeading">جاهز للبيع</h1></div></div><div class="top-actions"><div class="money-chip" id="moneyChip" title="رصيد الخزنة والشيكات تحت التحصيل"><span>الخزنة</span><b id="cashBalance">—</b><small id="chequeBalance"></small></div><button id="refresh" class="icon-button" title="تحديث">↻</button><div class="user-chip"><span class="avatar">${escapeHtml((email[0] || 'م').toUpperCase())}</span><div><b>${escapeHtml(email || 'المستخدم')}</b><small>${escapeHtml(todayLabel)}</small></div></div></div></header>
         <div class="global-status"></div>
         <section id="view" class="view"></section>
       </main>
@@ -350,6 +368,7 @@ async function buildShell() {
     </div>`;
 
   bindNavigation();
+  loadMoneyChip();
   document.getElementById('navToggle').onclick = () => document.body.classList.toggle('nav-open');
   document.getElementById('navBackdrop').onclick = () => document.body.classList.remove('nav-open');
   document.getElementById('refresh').onclick = () => { clearReadCache(); renderRoute(true); };
@@ -370,6 +389,7 @@ async function renderRoute(force = false) {
   if (!document.getElementById('view')) await buildShell();
   if (token !== renderToken) return;
   setActiveNav(key);
+  loadMoneyChip();
   const loader = window[ROUTES[key]];
   if (typeof loader !== 'function') { setStatus(`الشاشة غير جاهزة: ${key}`, 'error'); return; }
   const view = document.getElementById('view');

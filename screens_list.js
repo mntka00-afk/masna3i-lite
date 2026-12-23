@@ -204,28 +204,52 @@
     id: 'coll', title: 'التحصيلات', subtitle: 'ابدأ من حساب العميل وسجل التحصيل على حسابه مباشرة.',
     listTitle: 'آخر حركات التحصيل', listHint: 'الأحدث الأول افتراضيًا.',
     actionHtml: '<button class="button" data-open-customer-picker>＋ تحصيل من عميل</button>',
-    table: 'collections', select: 'id,collection_date,customer_id,account_id,amount,reference,created_at,reversal_of_id',
+    table: 'collections', select: 'id,collection_date,customer_id,account_id,amount,reference,created_at,reversal_of_id,payment_method,cheque_cleared_at,sale_id',
     searchCols: ['reference'], dateCol: 'collection_date', defaultSort: 'collection_date:desc',
     sorts: [['collection_date:desc', 'الأحدث'], ['amount:desc', 'الأكبر مبلغًا']],
     placeholder: '⌕ ابحث بالمرجع',
-    headers: ['التاريخ', 'العميل', 'المرجع', 'الحساب', 'القيمة', 'الحالة'],
+    headers: ['التاريخ', 'العميل', 'المرجع', 'طريقة الدفع', 'القيمة', 'الحالة', ''],
     empty: 'لا توجد تحصيلات حتى الآن.',
     rows: (rows) => {
       const customers = window.__refCustomersCache4 || [];
-      const accounts = window.__refAccountsCache4 || [];
-      return rows.map((r) => `<tr>
+      const method = (r) => (r.payment_method === 'cheque'
+        ? '<span class="status-pill warning">شيك</span>'
+        : '<span class="status-pill neutral">كاش</span>');
+      return rows.map((r) => {
+        let action = '';
+        if (r.payment_method === 'cheque' && !r.reversal_of_id) {
+          action = r.cheque_cleared_at
+            ? '<span class="status-pill ok">اتحصّل</span>'
+            : `<button type="button" class="table-button" data-clear-cheque="${escapeHtml(r.id)}">تحصيل الشيك</button>`;
+        }
+        return `<tr>
         <td>${escapeHtml(r.collection_date || '—')}</td>
         <td>${escapeHtml(customers.find((c) => c.id === r.customer_id)?.name || '—')}</td>
         <td>${escapeHtml(r.reference || '—')}</td>
-        <td>${escapeHtml(accounts.find((a) => a.id === r.account_id)?.name || '—')}</td>
+        <td>${method(r)}</td>
         <td><b>${money2(r.amount)}</b></td>
-        <td>${r.reversal_of_id ? '<span class="status-pill neutral">مستند إلغاء</span>' : '<span class="status-pill ok">مسجل</span>'}</td></tr>`);
+        <td>${r.reversal_of_id ? '<span class="status-pill neutral">مستند إلغاء</span>' : '<span class="status-pill ok">مسجل</span>'}</td>
+        <td>${action}</td></tr>`;
+      });
     },
     pre: async () => {
       window.__refCustomersCache4 = await refCustomers();
       window.__refAccountsCache4 = await refAccounts();
     },
-    after: async () => { bindInnerNav(); },
+    after: async () => {
+      bindInnerNav();
+      document.querySelectorAll('[data-clear-cheque]').forEach((b) => {
+        b.onclick = async () => {
+          if (!confirm('تحصيل الشيك ده؟ المبلغ هيتحوّل من «شيكات تحت التحصيل» للخزنة.')) return;
+          b.disabled = true;
+          const { error } = await client.rpc('post_cheque_clearance', { p_collection_id: b.dataset.clearCheque });
+          if (error) { b.disabled = false; setStatus(`تعذر تحصيل الشيك: ${error.message}`, 'error'); return; }
+          setStatus('الشيك اتحصّل ودخل الخزنة.', 'ok');
+          if (typeof window.refreshMoneyChip === 'function') window.refreshMoneyChip();
+          renderRoute(true);
+        };
+      });
+    },
   });
 
   // العملاء

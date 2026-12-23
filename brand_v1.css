@@ -85,3 +85,11 @@ table tbody td{border-bottom:1px solid #EFEAE0!important;color:var(--brand-graph
 button.factory-chip{width:100%;text-align:right;font:inherit;display:block;cursor:pointer;border:1px solid transparent;transition:background .15s ease,border-color .15s ease}
 button.factory-chip:hover{background:#eef1f4!important;border-color:#dfe4ea}
 button.factory-chip b,button.factory-chip span{text-align:right}
+
+/* رصيد الخزنة في الهيدر */
+.money-chip{display:flex;flex-direction:column;justify-content:center;gap:1px;background:#fff;border:1px solid #e7eaf0;border-radius:13px;padding:6px 12px;min-width:120px}
+.money-chip span{font-size:10px;color:#8c95a1}
+.money-chip b{font-size:13px;color:#17202b}
+.money-chip b.negative{color:#b42318}
+.money-chip small{font-size:9px;color:#8a6d1f;background:#fff7e6;border-radius:6px;padding:1px 5px;margin-top:2px}
+@media(max-width:760px){.money-chip{min-width:0;padding:5px 8px}.money-chip small{display:none}}
