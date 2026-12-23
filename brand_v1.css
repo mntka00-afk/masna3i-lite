@@ -1,0 +1,82 @@
+/* هوية ريتاج البصرية — ألوان وشكل فقط، مفيش أي منطق محاسبي أو تغيير في البيانات. */
+:root{
+  --brand-green:#0F3D3A;
+  --brand-gold:#D4AF7A;
+  --brand-ivory:#F8F6EE;
+  --brand-graphite:#2B2B2B;
+  --brand-line:#E2DCCD;
+  --brand-soft:#F1EDE2;
+  --ui-bg:var(--brand-ivory);
+  --ui-panel:#FFFFFF;
+  --ui-border:var(--brand-line);
+  --ui-text:var(--brand-graphite);
+  --ui-muted:#6F6A60;
+  --ui-soft:var(--brand-soft);
+  --ui-accent:var(--brand-green);
+}
+html,body{background:var(--brand-ivory)!important;color:var(--brand-graphite)}
+body{font-family:Cairo,Tajawal,sans-serif}
+
+/* الهوية في القائمة الجانبية */
+.sidebar{background:#FFFFFF!important;border-left:1px solid var(--brand-line)!important}
+.side-brand{padding-bottom:10px;border-bottom:1px solid var(--brand-line);margin-bottom:6px}
+.brand-mark{background:transparent url('./ritaj-logo-mono.svg') center/contain no-repeat!important;color:transparent!important;font-size:0!important;border-radius:0!important;width:44px!important;height:44px!important}
+.side-brand b,.brand-lockup b{color:var(--brand-green)}
+.side-brand small,.brand-lockup small{color:var(--ui-muted)}
+.nav-group-label{color:#9A9488!important}
+.nav-item{color:#4A463E!important}
+.nav-item:hover{background:var(--brand-soft)!important;color:var(--brand-green)!important}
+.nav-item.active{background:var(--brand-green)!important;color:#fff!important}
+.nav-item.active span{color:var(--brand-gold)!important}
+.factory-chip{background:var(--brand-soft)!important}
+.logout:hover{background:var(--brand-soft)!important;color:var(--brand-green)!important}
+
+/* الشريط العلوي */
+.topbar{background:#FFFFFF!important;border-bottom:1px solid var(--brand-line)!important}
+.crumb{color:var(--ui-muted)!important}
+.topbar h1{color:var(--brand-green)!important}
+.avatar{background:var(--brand-green)!important;color:var(--brand-gold)!important}
+.icon-button{border:1px solid var(--brand-line)!important;color:var(--brand-green)!important;background:#fff!important}
+
+/* الأزرار */
+.button,button[type="submit"]{background:var(--brand-green)!important;color:#fff!important;border:1px solid var(--brand-green)!important}
+.button.secondary,.button.secondary:hover{background:#fff!important;color:var(--brand-green)!important;border:1px solid var(--brand-line)!important}
+.button:hover,button[type="submit"]:hover{background:#0B302E!important}
+.table-button,.link-button{color:var(--brand-green)!important}
+.danger,.button.danger{background:#8C2F2F!important;border-color:#8C2F2F!important;color:#fff!important}
+
+/* الجداول */
+.table-wrap{background:#fff;border:1px solid var(--brand-line);border-radius:12px}
+table thead th{background:var(--brand-soft)!important;color:var(--brand-green)!important;border-bottom:1px solid var(--brand-line)!important}
+table tbody tr:hover{background:#FBFAF5!important}
+table tbody td{border-bottom:1px solid #EFEAE0!important;color:var(--brand-graphite)!important}
+
+/* الكروت واللوحات */
+.panel,.mini-panel,.form-panel,.note-panel,.decision-card,.stat-card{background:#fff!important;border:1px solid var(--brand-line)!important;border-radius:14px}
+.stat-card{border-top:3px solid var(--brand-gold)!important}
+.hero{background:var(--brand-green)!important;color:#fff!important;border-radius:14px}
+.hero h2,.hero p{color:#fff!important}
+.hero .eyebrow{color:var(--brand-gold)!important}
+.panel-head h3,.panel-head b{color:var(--brand-green)}
+.report-line.total b{color:var(--brand-green)}
+
+/* الحالات */
+.chip,.good,.ok{color:var(--brand-green)!important}
+.good,.ok{background:rgba(15,61,58,.08)!important}
+.amount-negative,.balance-warning{color:#8C2F2F!important}
+.global-status.error{background:rgba(140,47,47,.08)!important;color:#8C2F2F!important}
+
+/* شاشة الدخول */
+.auth-shell{background:var(--brand-ivory)!important}
+.auth-card{background:#fff!important;border:1px solid var(--brand-line)!important;border-top:4px solid var(--brand-gold)!important;border-radius:16px!important;box-shadow:0 18px 40px rgba(15,61,58,.10)!important;padding-top:26px!important}
+.auth-card .brand-lockup{display:block!important;text-align:center;margin-bottom:10px}
+.auth-card .brand-mark{display:none!important}
+.auth-card .brand-lockup::before{content:'';display:block;height:74px;margin:0 auto 14px;width:min(260px,80%);background:url('./ritaj-logo.svg') center/contain no-repeat}
+.auth-card .brand-lockup b{font-size:22px}
+.auth-card h1{color:var(--brand-green)!important}
+.auth-card input{border:1px solid var(--brand-line)!important;background:#fff!important;color:var(--brand-graphite)!important}
+.auth-card input:focus{outline:2px solid var(--brand-gold);outline-offset:1px}
+.auth-card .link-button{color:var(--brand-green)!important;font-weight:700;font-size:13px;text-decoration:underline;background:none!important;border:0!important;padding:0!important}
+.auth-card .global-status.info{color:var(--brand-green)!important;background:#EAF1F0!important;border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.7}
+.auth-card .global-status.error{background:#FBEDEB;border-radius:10px;padding:10px 12px;font-size:12px}
+.auth-card .global-status:empty{display:none!important;background:none!important;padding:0!important;min-height:0!important}

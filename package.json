@@ -1,0 +1,16 @@
+{
+  "name": "masna3i-lite",
+  "private": true,
+  "version": "1.0.0",
+  "description": "مصنعي لايت — نسخة مختصرة من نظام المصنع (19 جدول · 15 دالة · 8 views · 10 شاشات)",
+  "type": "module",
+  "scripts": {
+    "test:sql": "node tests/sql.mjs",
+    "test:ui": "node tests/frontend.mjs",
+    "test": "node tests/sql.mjs && node tests/frontend.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.3.0",
+    "jsdom": "^27.0.0"
+  }
+}

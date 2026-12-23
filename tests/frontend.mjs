@@ -1,0 +1,149 @@
+/* مصنعي لايت — فحص الواجهة محليًا (jsdom + عميل سوبابيز مزيّف)
+   بيتأكد إن كل شاشة بتترسم من غير أخطاء، وإن الفاتورة المطبوعة فيها بلوك المرتجع. */
+import { JSDOM } from 'jsdom';
+import fs from 'node:fs';
+import path from 'node:path';
+
+const ROOT = '/workspace/lite';
+const SCRIPTS = ['shell.js','models_v1.js','ready_v1.js','sales_v1.js','invoices_v1.js','collections_v1.js',
+  'customer_v1.js','customer_accounts_v1.js','account_statements_v1.js','printing_v1.js',
+  'cutting_lite.js','cuts_trace.js','opening_lite.js','returns_lite.js'];
+
+const DATA = {
+  factory_memberships: [{ factory_id: 'f1', user_id: 'u1', role: 'owner', active: true }],
+  factories: [{ id: 'f1', name: 'ريتاج', active: true }],
+  models: [{ id: 'm1', code: '101', name: 'عباية كلاسيك', selling_price: 250, active: true }],
+  customers: [{ id: 'c1', code: 'C-001', name: 'أحمد', phone: '0100', address: 'القاهرة', active: true }],
+  money_accounts: [{ id: 'a1', name: 'خزينة المصنع', kind: 'cash', active: true }],
+  v_ready_balances: [{ factory_id: 'f1', model_id: 'm1', model_code: '101', model_name: 'عباية كلاسيك', ready_pieces: 160 }],
+  v_invoice_totals: [{ invoice_id: 'inv1', invoice_number: 'INV-001', invoice_date: '2026-12-23', customer_id: 'c1', invoice_total: 12500 }],
+  v_invoice_balances: [{ invoice_id: 'inv1', invoice_number: 'INV-001', invoice_date: '2026-12-23', factory_id: 'f1', customer_id: 'c1', sale_id: 'sale1', sale_kind: 'normal_sale', invoice_total: 12500, paid_total: 5000, collected_total: 5000, return_credit: 2500, outstanding_total: 5000 }],
+  invoices: [{ id: 'inv1', sale_id: 'sale1', invoice_number: 'INV-001', invoice_date: '2026-12-23', agreed_total: null }],
+  invoice_lines: [{ id: 'il1', invoice_id: 'inv1', model_id: 'm1', quantity: 50, unit_price: 250, line_total: 12500, agreed_line_total: null }],
+  sales: [{ id: 'sale1', customer_id: 'c1', external_customer_name: null, notes: null, sale_kind: 'normal_sale' }],
+  sale_lines: [{ id: 'sl1', sale_id: 'sale1', model_id: 'm1', quantity: 50, unit_price: 250 }],
+  returns: [{ id: 'ret1', sale_id: 'sale1', return_number: 'RET-001', return_date: '2026-12-23', notes: 'مقاس غلط', return_lines: [{ sale_line_id: 'sl1', quantity: 10, financial_credit_amount: 2500 }] }],
+  return_lines: [{ return_id: 'ret1', sale_line_id: 'sl1', quantity: 10, financial_credit_amount: 2500 }],
+  collections: [{ id: 'col1', collection_date: '2026-12-23', account_id: 'a1', amount: 5000, reference: 'RCPT-1', created_at: '2026-12-23T10:00:00Z', reversal_of_id: null }],
+  v_customer_account_balances: [{ customer_id: 'c1', code: 'C-001', name: 'أحمد', opening_receivable: 0, billed_sales: 12500, collected: 5000, return_credits: 2500, amount_due: 5000, customer_credit: 0 }],
+  v_customer_account_statement: [
+    { customer_id: 'c1', event_date: '2026-12-23', event_rank: 20, event_type: 'sale', event_label: 'بيع', reference: 'INV-001', notes: null, debit_amount: 12500, credit_amount: 0, running_balance: 12500 },
+    { customer_id: 'c1', event_date: '2026-12-23', event_rank: 30, event_type: 'collection', event_label: 'تحصيل', reference: 'RCPT-1', notes: null, debit_amount: 0, credit_amount: 5000, running_balance: 7500 },
+    { customer_id: 'c1', event_date: '2026-12-23', event_rank: 40, event_type: 'return', event_label: 'مرتجع عميل', reference: 'RET-001', notes: null, debit_amount: 0, credit_amount: 2500, running_balance: 5000 },
+  ],
+  v_cutting_trace: [{ factory_id: 'f1', cutting_id: 'cut1', document_number: 'CUT-001', cutting_date: '2026-12-22', actual_pieces: 200, model_code: '101', model_name: 'عباية كلاسيك', customer_id: 'c1', customer_name: 'أحمد', pieces_sold: 50, amount_sold: 12500, pieces_returned: 10, amount_returned: 2500, pieces_net: 40, pieces_remaining: 160, first_sale: '2026-12-23', last_sale: '2026-12-23' }],
+  v_money_balances: [{ account_id: 'a1', name: 'خزينة المصنع', kind: 'cash', active: true, balance: 55000 }],
+  opening_balances: [{ id: 'ob1', kind: 'cash', effective_date: '2026-12-01', account_id: 'a1', customer_id: null, model_id: null, quantity: null, unit_cost: null, amount: 50000, notes: null }],
+  profiles: [{ id: 'u1', full_name: null, phone: null }],
+};
+
+function fakeClient(log, session) {
+  const builder = (table) => {
+    const rows = DATA[table] ?? [];
+    const b = {
+      _rows: rows,
+      select() { return b; }, eq() { return b; }, neq() { return b; }, gt() { return b; }, in() { return b; },
+      order() { return b; }, limit() { return b; }, update() { log.push(`update:${table}`); return b; },
+      insert() { log.push(`insert:${table}`); return b; }, delete() { return b; },
+      single() { return Promise.resolve({ data: b._rows[0] ?? null, error: null }); },
+      then(res, rej) { return Promise.resolve({ data: b._rows, error: null }).then(res, rej); },
+    };
+    return b;
+  };
+  return {
+    auth: {
+      getSession: async () => ({ data: { session } }),
+      signInWithPassword: async () => ({ error: null }),
+      signOut: async () => ({}),
+      updateUser: async () => ({ error: null }),
+      resetPasswordForEmail: async () => ({ error: null }),
+      exchangeCodeForSession: async () => ({}),
+      onAuthStateChange: () => ({}),
+    },
+    from: (table) => builder(table),
+    rpc: async (name, args) => { log.push(`rpc:${name}:${JSON.stringify(args)}`); return { data: { invoice_id: 'inv1', sale_id: 'sale1' }, error: null }; },
+  };
+}
+
+const results = [];
+let failures = 0;
+const ok = (name, cond, detail = '') => { results.push(`${cond ? 'PASS' : 'FAIL'}  ${name}${detail ? '  → ' + detail : ''}`); if (!cond) failures++; };
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+async function boot(withSession = true) {
+  const errors = [];
+  const dom = new JSDOM('<!doctype html><html dir="rtl"><body><main id="app"></main></body></html>', { url: 'https://mntka00-afk.github.io/masna3i-lite/', runScripts: 'outside-only' });
+  const w = dom.window;
+  w.console.error = (...a) => errors.push(a.join(' '));
+  const log = [];
+  const session = withSession ? { user: { id: 'u1', email: 'owner@ritaj.test' } } : null;
+  w.supabase = { createClient: () => fakeClient(log, session) };
+  for (const f of SCRIPTS) {
+    const code = fs.readFileSync(path.join(ROOT, f), 'utf8');
+    try { w.eval(code); } catch (e) { errors.push(`${f}: ${e.message}`); }
+  }
+  return { w, errors, log };
+}
+
+// 1) شاشة الدخول
+{
+  const { w, errors } = await boot(false);
+  await w.route();
+  ok('الدخول بيظهر لما مفيش جلسة', !!w.document.querySelector('#loginForm'), errors.join('|').slice(0, 120));
+}
+// 2) الهيكل وكل الشاشات
+{
+  const { w, errors } = await boot(true);
+  await w.route();
+  await sleep(30);
+  const navCount = w.document.querySelectorAll('.nav-item').length;
+  ok('الهيكل فيه ١٠ شاشات', navCount === 10, `nav=${navCount}`);
+
+  const views = [
+    ['ready', 'جاهز للبيع', '160'],
+    ['sales', 'المبيعات', 'INV-001'],
+    ['invoices', 'الفواتير', 'عرض / طباعة'],
+    ['returns', 'المرتجعات', 'RET-001'],
+    ['collections', 'التحصيلات', 'RCPT-1'],
+    ['cutting', 'القص', 'CUT-'],
+    ['cuts', 'القصات', 'CUT-001'],
+    ['models', 'الموديلات', 'عباية كلاسيك'],
+    ['opening', 'الإعداد الافتتاحي', '50,000'],
+    ['customers', 'العملاء', 'أحمد'],
+  ];
+  for (const [key, heading, needle] of views) {
+    w.location.hash = key;
+    await w.renderRoute(true);
+    await sleep(40);
+    const html = w.document.getElementById('view')?.innerHTML || '';
+    ok(`شاشة ${heading}`, html.includes(needle) && !html.includes('تعذر تحميل الشاشة'), html.slice(0, 90).replace(/\s+/g, ' '));
+  }
+  // موديلات: مفيش WIP ولا تكلفة
+  w.location.hash = 'models';
+  await w.renderRoute(true);
+  const mHtml = w.document.getElementById('view').innerHTML;
+  ok('شاشة الموديلات بلا WIP/تكاليف', !mHtml.includes('WIP') && !mHtml.includes('تكلفة القطعة الحالية'));
+
+  // 3) الفاتورة المطبوعة + بلوك المرتجع
+  await w.__printMasna3iInvoice('inv1');
+  const inv = w.document.getElementById('invoicePrintRoot')?.innerHTML || '';
+  ok('الفاتورة المطبوعة اترسمت', inv.includes('فاتورة بيع') && inv.includes('INV-001'));
+  ok('الفاتورة فيها بلوك المرتجع', inv.includes('مرتجعات على هذه الفاتورة') && inv.includes('RET-001'));
+  ok('الفاتورة فيها الإجمالي والصافي والمتبقي', inv.includes('12,500.00') && inv.includes('الصافي') && inv.includes('المتبقي'));
+  ok('الفاتورة فيها المدفوع 5,000', inv.includes('5,000.00'));
+  ok('زرار المرتجع جوه الفاتورة شغال', typeof w.openSaleDiscountReturn === 'function' && inv.includes('invoiceSaleReturn'));
+
+  // 4) نافذة المرتجع بتفتح من الفاتورة
+  await w.openSaleDiscountReturn({ invoiceId: 'inv1' });
+  await sleep(60);
+  const ret = w.document.getElementById('returnModal')?.innerHTML || '';
+  ok('نافذة المرتجع بتفتح على الفاتورة', ret.includes('تسجيل مرتجع') && ret.includes('المتاح للإرجاع'), ret.slice(0, 80));
+  ok('الكمية المتاحة للإرجاع = 40', ret.includes('>40<'));
+  w.document.getElementById('returnModal')?.remove();
+
+  ok('مفيش أخطاء JS في الكونسول', errors.length === 0, errors.join(' | ').slice(0, 200));
+}
+
+console.log(results.join('\n'));
+console.log(`\n${failures === 0 ? '✅ الواجهة كلها سليمة' : '❌ فيه ' + failures + ' فشل'} (${results.length} فحص)`);
+process.exit(failures === 0 ? 0 : 1);

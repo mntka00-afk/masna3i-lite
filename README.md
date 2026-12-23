@@ -1,2 +1,61 @@
-# masna3i-lite
-masna3i factory system v1 (lite)
+# مصنعي — لايت
+
+نظام إدارة مصنع عباية، نسخة مختصرة: **19 جدول · 15 دالة (10 عامة + 5 private) · 8 views · 10 شاشات**.
+البيع من المخزون الجاهز بس، والقص بيدخّل قطع جاهزة، والمرتجع بيرجّع بضاعة ويسجّل دائن على العميل.
+**التكلفة صفر → الربح مش معروض في أي شاشة.**
+
+الخطة الكاملة في [`PLAN_lite.md`](./PLAN_lite.md). الاختلافات عن الخطة في [`docs/DEVIATIONS.md`](./docs/DEVIATIONS.md).
+
+## التشغيل — خطوة واحدة
+
+1. افتح مشروع ساب سيت **masna3i-lite** (`gxzktpjojmrgedtpulrs`) → **SQL Editor**.
+2. الصق محتوى الملفات بالترتيب، ملف ورا ملف:
+
+   ```
+   sql/01_enums.sql
+   sql/02_tables.sql
+   sql/03_indexes.sql
+   sql/04_private.sql
+   sql/05_functions_a.sql
+   sql/05_functions_b.sql
+   sql/06_views.sql
+   sql/07_rls.sql
+   ```
+
+   كل ملف آمن التكرار (لو شغّلته مرتين مش هيبوظ حاجة)، ومفيش `DROP` لأي جدول.
+3. Authentication → Users → **Add user** (إيميل + باسورد). أول دخول للتطبيق هيسأل اسم المصنع ويعمله.
+4. Settings → API: الـpublishable key الحالي متسجل بالفعل في `shell.js` (`SUPABASE_URL` و `SUPABASE_PUBLISHABLE_KEY`).
+
+## الملفات
+
+| ملف | إيه ده |
+|---|---|
+| `sql/` | كل الـDDL والدوال والـviews والصلاحيات، مرتبة |
+| `shell.js` | العميل + الدخول + الملاحة + المساعدين + كاش المرجعيات |
+| `cutting_lite.js` | شاشة القص: موديل + قطع + تاريخ |
+| `cuts_trace.js` | القصات: كل قصة، كل عميل خد كام ورجّع كام |
+| `opening_lite.js` | الإعداد الافتتاحي: نقدية · بنك · رصيد عميل · بضاعة جاهزة |
+| `returns_lite.js` | المرتجع + `window.openSaleDiscountReturn` اللي زرار «مرتجع» جوه الفاتورة بيستخدمه |
+| `models_v1.js` · `ready_v1.js` · `sales_v1.js` · `invoices_v1.js` · `collections_v1.js` · `customer_v1.js` · `customer_accounts_v1.js` · `account_statements_v1.js` · `printing_v1.js` | الشاشات القديمة زي ما هي (الباتشات في `docs/DEVIATIONS.md`) |
+| `styles.css` · `g7_pc_cohesion.css` · `cutting_v1.css` · `printing_v1.css` · `brand_v1.css` · `mobile_v1.css` | الستايلات |
+
+## الاختبارات
+
+الاختبارات بتشتغل محليًا على **Postgres حقيقي** (PGlite في WASM) + **jsdom** للواجهة:
+
+```bash
+npm install
+npm test          # 60 فحص: 28 سيناريو SQL · 11 تطابق كود/قاعدة · 21 شاشة
+npm run test:sql  # 28 فحص على القاعدة
+npm run test:ui   # 21 فحص على الشاشات والفاتورة المطبوعة
+```
+
+`tests/sql.mjs` بيطبّق الـ8 ملفات على قاعدة فاضية وبيشغّل الـ13 سيناريو بالأرقام (بيع 50×250 = 12,500 · تحصيل 5,000 → 7,500 · مرتجع 10 → مخزون 160 ورصيد 5,000 · رفض بيع 161 · رفض مرتجع 41 · رفض تحصيل 8,000 · عزل مصنع تاني…).
+`tests/frontend.mjs` بيرسم الـ10 شاشات والفاتورة المطبوعة بعميل مزيّف وبيتأكد إن بلوك المرتجع ظاهر فيها.
+`tests/schema.mjs` بيتأكد إن كل جدول/عمود/RPC الواجهة بتستخدمه موجود فعلًا في القاعدة.
+
+## النشر
+
+مفيش ملف workflow في الريبو (توكن الـpush ماعندوش صلاحية `workflow`).
+تفعيل Pages مرة واحدة: **Settings → Pages → Source: Deploy from a branch → Branch: `main` / `(root)`**.
+`index.html` في الجذر، فالموقع بيطلع على `https://mntka00-afk.github.io/masna3i-lite/`.

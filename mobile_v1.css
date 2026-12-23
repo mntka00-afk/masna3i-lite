@@ -1,0 +1,68 @@
+/* mobile_v1.css — قشرة الموبايل (390×844 أولًا) */
+.topbar-lead{display:flex;align-items:center;gap:10px;min-width:0}
+.nav-toggle{display:none}
+.nav-backdrop{display:none}
+
+@media (max-width: 900px) {
+  html,body{overflow-x:hidden}
+  .app-shell{display:block}
+  .content-shell{padding:0 12px 44px}
+
+  /* القائمة بقت drawer مش بلوك ثابت */
+  .sidebar{
+    position:fixed;top:0;right:0;bottom:0;left:auto;
+    width:min(86vw,330px);height:100dvh;max-height:100dvh;
+    transform:translateX(105%);transition:transform .22s ease;
+    z-index:70;box-shadow:-12px 0 36px rgba(15,61,58,.22);
+    overflow-y:auto;border-left:1px solid #e8ebf0;border-bottom:0;
+  }
+  body.nav-open .sidebar{transform:translateX(0)}
+  body.nav-open{overflow:hidden}
+  .nav-backdrop{position:fixed;inset:0;background:rgba(10,20,18,.45);z-index:65}
+  body.nav-open .nav-backdrop{display:block}
+  .sidebar nav{grid-template-columns:1fr;max-height:none;overflow:visible}
+  .nav-item{min-height:48px}
+  .nav-toggle{display:inline-flex;align-items:center;justify-content:center;width:44px;height:44px;font-size:20px;flex:0 0 auto}
+
+  /* الشريط العلوي */
+  .topbar{height:62px;position:sticky;top:0;z-index:30;background:rgba(244,246,248,.97);gap:8px;padding:0 2px}
+  .topbar h1{font-size:19px;line-height:1.2}
+  .topbar .crumb{font-size:10px}
+  .top-actions .user-chip{display:none}
+  .icon-button{width:44px;height:44px}
+
+  /* أهداف لمس 44px */
+  .button,.table-button,.chip,.link-button{min-height:44px}
+  .button{padding:12px 16px}
+  .table-button{padding:11px 14px;font-size:12px}
+  input,select,textarea{min-height:44px;font-size:16px}
+  .inline-input,.mini-field input{min-height:44px}
+
+  /* الهيرو والأزرار */
+  .hero{flex-direction:column;align-items:stretch;gap:12px}
+  .hero-actions{display:flex;gap:8px;flex-wrap:wrap;width:100%}
+  .hero-actions .button{flex:1 1 45%}
+
+  /* الشبكات */
+  .stats-grid,.stats-grid.three,.three-col,.decision-grid{grid-template-columns:1fr 1fr;gap:10px}
+  .two-col{grid-template-columns:1fr}
+
+  /* الجداول: تمرير أفقي واضح داخل إطار */
+  .table-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;border:1px solid #e6eaf0;border-radius:12px;max-width:100%}
+  .table-wrap table{min-width:520px}
+  .table-wrap th,.table-wrap td{font-size:12px;padding:10px 8px}
+
+  /* معاينة A4 تتصغر على عرض الشاشة */
+  .invoice-print-overlay{padding:8px}
+  .invoice-print-tools{gap:8px}
+  .invoice-print-tools button{min-height:44px}
+  #invoicePrintRoot .invoice-sheet.a4{
+    transform:scale(var(--fit-scale,.46));
+    transform-origin:top right;
+    margin:0 0 calc((var(--fit-scale,.46) - 1) * 297mm) 0;
+  }
+}
+
+@media print{
+  #invoicePrintRoot .invoice-sheet.a4{transform:none !important;margin:0 auto !important}
+}
