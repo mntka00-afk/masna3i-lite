@@ -180,7 +180,7 @@
   }
 
   window.supplierStatementView = async function supplierStatementView() {
-    const id = (location.hash || '').replace('supplier-', '');
+    const id = (location.hash || '').replace('#', '').replace('supplier-', '');
     const view = document.getElementById('view');
     view.innerHTML = '<div class="panel empty-state"><b>جارٍ فتح كشف الحساب…</b></div>';
     const [{ data: sup, error: e1 }, { data: moves, error: e2 }] = await Promise.all([
