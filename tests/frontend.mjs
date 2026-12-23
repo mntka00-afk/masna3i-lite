@@ -7,7 +7,7 @@ import path from 'node:path';
 const ROOT = '/workspace/lite';
 const SCRIPTS = ['shell.js','models_v1.js','ready_v1.js','sales_v1.js','invoices_v1.js','collections_v1.js',
   'customer_v1.js','customer_accounts_v1.js','account_statements_v1.js','printing_v1.js',
-  'cutting_lite.js','cuts_trace.js','opening_lite.js','returns_lite.js'];
+  'cutting_lite.js','cuts_trace.js','opening_lite.js','returns_lite.js','screens_list.js'];
 
 const DATA = {
   factory_memberships: [{ factory_id: 'f1', user_id: 'u1', role: 'owner', active: true }],
@@ -45,6 +45,7 @@ function fakeClient(log, session) {
     const b = {
       _rows: rows,
       select() { return b; }, eq() { return b; }, neq() { return b; }, gt() { return b; }, in() { return b; },
+      or() { return b; }, gte() { return b; }, lte() { return b; }, ilike() { return b; },
       order() { return b; }, limit() { return b; }, update() { log.push(`update:${table}`); return b; },
       insert() { log.push(`insert:${table}`); return b; }, delete() { return b; },
       single() { return Promise.resolve({ data: b._rows[0] ?? null, error: null }); },

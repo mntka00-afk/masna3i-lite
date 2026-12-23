@@ -1,0 +1,300 @@
+/* مصنعي لايت — screens_list.js
+   بحث وفلترة وترتيب موحّد لكل شاشة فيها قايمة. الفلترة على القاعدة (PostgREST) مش في المتصفح.
+   بيتحمّل بعد كل الملفات عشان يستبدل شاشات القوايم بشكل واحد. */
+(() => {
+  if (!document.getElementById('app')) return;
+
+  const money2 = (v) => money(v);
+
+  function toolbarHtml(id, { placeholder = '⌕ ابحث', sorts = [], hasDate = true } = {}) {
+    return `<div class="list-toolbar" data-toolbar="${id}">
+      <input class="list-search" id="${id}-q" placeholder="${escapeHtml(placeholder)}" autocomplete="off" />
+      ${hasDate ? `<div class="list-dates"><label>من<input id="${id}-from" type="date" /></label><label>إلى<input id="${id}-to" type="date" /></label></div>` : ''}
+      <select id="${id}-sort" class="list-sort">${sorts.map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
+      <button type="button" class="button secondary" id="${id}-clear">مسح</button>
+    </div>`;
+  }
+
+  function bindToolbar(id, state, refresh) {
+    const q = document.getElementById(`${id}-q`);
+    const from = document.getElementById(`${id}-from`);
+    const to = document.getElementById(`${id}-to`);
+    const sort = document.getElementById(`${id}-sort`);
+    let t = null;
+    const fire = () => { clearTimeout(t); t = setTimeout(refresh, 300); };
+    if (q) q.addEventListener('input', (e) => { state.q = e.currentTarget.value; fire(); });
+    if (from) from.addEventListener('change', (e) => { state.from = e.currentTarget.value; refresh(); });
+    if (to) to.addEventListener('change', (e) => { state.to = e.currentTarget.value; refresh(); });
+    if (sort) sort.addEventListener('change', (e) => { state.sort = e.currentTarget.value; refresh(); });
+    document.getElementById(`${id}-clear`).onclick = () => {
+      state.q = ''; state.from = ''; state.to = '';
+      if (q) q.value = ''; if (from) from.value = ''; if (to) to.value = '';
+      refresh();
+    };
+  }
+
+  async function runQuery(spec, state) {
+    let qy = client.from(spec.table).select(spec.select);
+    const term = (state.q || '').trim();
+    if (term && spec.searchCols.length) {
+      const safe = term.replace(/[%,()*]/g, ' ').trim();
+      if (safe) qy = qy.or(spec.searchCols.map((c) => `${c}.ilike.%${safe}%`).join(','));
+    }
+    if (spec.dateCol) {
+      if (state.from) qy = qy.gte(spec.dateCol, state.from);
+      if (state.to) qy = qy.lte(spec.dateCol, state.to);
+    }
+    const [col, dir] = (state.sort || spec.defaultSort).split(':');
+    qy = qy.order(col, { ascending: dir === 'asc', nullsFirst: false });
+    const { data, error } = await qy.limit(500);
+    if (error) throw error;
+    return data || [];
+  }
+
+  function listScreen(spec) {
+    return async function view() {
+      const state = { q: '', from: '', to: '', sort: spec.defaultSort };
+      const viewNode = document.getElementById('view');
+      viewNode.innerHTML = `
+        <div class="hero"><div><h2>${escapeHtml(spec.title)}</h2><p>${escapeHtml(spec.subtitle || '')}</p></div>${spec.actionHtml || ''}</div>
+        <div class="panel">
+          <div class="panel-head"><div><h3>${escapeHtml(spec.listTitle)}</h3><span>${escapeHtml(spec.listHint || '')}</span></div></div>
+          ${toolbarHtml(spec.id, { placeholder: spec.placeholder, sorts: spec.sorts, hasDate: !!spec.dateCol })}
+          <div id="${spec.id}-body"><div class="empty-state"><b>جارٍ التحميل…</b></div></div>
+        </div>`;
+      const body = document.getElementById(`${spec.id}-body`);
+
+      const refresh = async () => {
+        body.innerHTML = '<div class="empty-state"><b>جارٍ التحميل…</b></div>';
+        let rows;
+        try { rows = await runQuery(spec, state); }
+        catch (e) { body.innerHTML = `<div class="modal-status error">تعذر تحميل البيانات: ${escapeHtml(e.message)}</div>`; return; }
+        if (state.q || state.from || state.to) {
+          body.insertAdjacentHTML('afterbegin', `<div class="list-result-count">${qty(rows.length)} نتيجة${state.q ? ` لـ«${escapeHtml(state.q)}»` : ''}</div>`);
+        }
+        if (typeof spec.pre === 'function') { try { await spec.pre(rows); } catch (e) { /* refs only */ } }
+        const html = spec.rows(rows);
+        body.insertAdjacentHTML('beforeend', rows.length
+          ? table(spec.headers, html, spec.empty)
+          : `<div class="empty-state"><b>مفيش نتايج</b><span>${escapeHtml(spec.noResults || 'جرّب كلمة بحث تانية أو امسح الفلاتر.')}</span></div>`);
+        if (typeof spec.after === 'function') spec.after(rows);
+        bindInnerNav();
+      };
+
+      bindToolbar(spec.id, state, refresh);
+      if (typeof spec.after === 'function') { /* بعد أول تحميل */ }
+      await refresh();
+    };
+  }
+
+  /* ============ الشاشات ============ */
+  const KIND = (v) => (v === 'clearance_sale' ? 'بيع تصفية' : v === 'return_redelivery' ? 'إعادة تسليم مرتجع' : 'بيع عادي');
+
+  // جاهز للبيع
+  window.readyView = listScreen({
+    id: 'ready', title: 'جاهز للبيع', subtitle: 'READY هو المصدر الوحيد القابل للبيع.',
+    listTitle: 'القطع الجاهزة', listHint: 'الكمية المتاحة للبيع لكل موديل.',
+    table: 'v_ready_balances', select: 'model_id,model_code,model_name,ready_pieces',
+    searchCols: ['model_code', 'model_name'], dateCol: null, defaultSort: 'ready_pieces:desc',
+    sorts: [['ready_pieces:desc', 'الأكثر كمية'], ['model_code:asc', 'الكود']],
+    placeholder: '⌕ ابحث بكود أو اسم الموديل',
+    headers: ['الموديل', 'الكود', 'الجاهز', ''],
+    empty: 'لا توجد قطع جاهزة للبيع حتى الآن.',
+    rows: (rows) => rows.map((r) => `<tr>
+      <td><b>${escapeHtml(r.model_name)}</b></td>
+      <td>${escapeHtml(r.model_code)}</td>
+      <td><b>${qty(r.ready_pieces)}</b></td>
+      <td><button class="table-button" data-nav="sales">بيع</button></td></tr>`),
+  });
+
+  // المبيعات
+  window.salesView = listScreen({
+    id: 'sales', title: 'المبيعات', subtitle: 'البيع من READY فقط — البيع الجزئي ومتعدد الموديلات.',
+    listTitle: 'الفواتير', listHint: 'الأحدث الأول افتراضيًا.',
+    actionHtml: '<button class="button" data-sale-kind="normal">＋ بيع جديد</button>',
+    table: 'v_invoice_totals', select: 'invoice_id,invoice_number,invoice_date,customer_id,invoice_total,sale_kind',
+    searchCols: ['invoice_number'], dateCol: 'invoice_date', defaultSort: 'invoice_date:desc',
+    sorts: [['invoice_date:desc', 'الأحدث'], ['invoice_total:desc', 'الأكبر مبلغًا'], ['invoice_number:asc', 'رقم الفاتورة']],
+    placeholder: '⌕ ابحث برقم الفاتورة',
+    headers: ['الفاتورة', 'العميل', 'التاريخ', 'النوع', 'الإجمالي', ''],
+    empty: 'لا توجد مبيعات حتى الآن.',
+    rows: (rows) => {
+      const customers = window.__refCustomersCache || [];
+      return rows.map((r) => `<tr>
+        <td><b>${escapeHtml(r.invoice_number)}</b></td>
+        <td>${escapeHtml(customers.find((c) => c.id === r.customer_id)?.name || '—')}</td>
+        <td>${escapeHtml(r.invoice_date || '—')}</td>
+        <td>${escapeHtml(KIND(r.sale_kind))}</td>
+        <td><b>${money2(r.invoice_total)}</b></td>
+        <td><button class="table-button" data-nav="invoices">الفاتورة</button></td></tr>`);
+    },
+    pre: async () => { window.__refCustomersCache = await refCustomers(); },
+  });
+
+  // الفواتير
+  window.invoicesView = listScreen({
+    id: 'invoices', title: 'الفواتير', subtitle: 'سجل المستندات وفواتير البيع وتفاصيلها والطباعة.',
+    listTitle: 'كل الفواتير', listHint: 'الأحدث الأول افتراضيًا.',
+    table: 'v_invoice_balances', select: 'invoice_id,invoice_number,invoice_date,customer_id,sale_kind,invoice_total,outstanding_total',
+    searchCols: ['invoice_number'], dateCol: 'invoice_date', defaultSort: 'invoice_date:desc',
+    sorts: [['invoice_date:desc', 'الأحدث'], ['outstanding_total:desc', 'الأكبر متبقي'], ['invoice_number:asc', 'رقم الفاتورة']],
+    placeholder: '⌕ ابحث برقم الفاتورة',
+    headers: ['الفاتورة', 'العميل', 'التاريخ', 'النوع', 'الإجمالي', 'المتبقي', ''],
+    empty: 'لا توجد فواتير حتى الآن.',
+    rows: (rows) => {
+      const customers = window.__refCustomersCache2 || [];
+      return rows.map((r) => `<tr>
+        <td><b>${escapeHtml(r.invoice_number)}</b></td>
+        <td>${escapeHtml(customers.find((c) => c.id === r.customer_id)?.name || '—')}</td>
+        <td>${escapeHtml(r.invoice_date || '—')}</td>
+        <td>${escapeHtml(KIND(r.sale_kind))}</td>
+        <td><b>${money2(r.invoice_total)}</b></td>
+        <td>${money2(r.outstanding_total)}</td>
+        <td><button type="button" class="button secondary" data-print-invoice="${escapeHtml(r.invoice_id)}">عرض / طباعة</button></td></tr>`);
+    },
+    pre: async () => { window.__refCustomersCache2 = await refCustomers(); },
+    after: async () => {
+      document.querySelectorAll('[data-print-invoice]').forEach((b) => b.onclick = () => {
+        const fn = window.__printMasna3iInvoice;
+        if (typeof fn === 'function') fn(b.dataset.printInvoice);
+        else setStatus('واجهة الفاتورة غير جاهزة حاليًا.', 'error');
+      });
+    },
+  });
+
+  // المرتجعات
+  window.returnsLiteView = listScreen({
+    id: 'returns', title: 'المرتجعات', subtitle: 'بضاعة رجعت من عميل: القطع الصالحة ترجع المخزون، والقيمة دائن على حسابه.',
+    listTitle: 'كل المرتجعات', listHint: 'الأحدث الأول افتراضيًا.',
+    actionHtml: '<button class="button" id="newReturnBtn">＋ مرتجع جديد</button>',
+    table: 'returns', select: 'id,return_number,return_date,customer_id,model_id,quantity,unit_price,credit_amount,condition,reason,notes',
+    searchCols: ['return_number', 'reason'], dateCol: 'return_date', defaultSort: 'return_date:desc',
+    sorts: [['return_date:desc', 'الأحدث'], ['credit_amount:desc', 'الأكبر قيمة'], ['return_number:asc', 'رقم المستند']],
+    placeholder: '⌕ ابحث برقم المستند أو السبب',
+    headers: ['رقم المستند', 'التاريخ', 'العميل', 'الموديل', 'القطع', 'سعر القطعة', 'القيمة', 'الحالة', 'السبب'],
+    empty: 'مفيش مرتجعات مسجلة.',
+    rows: (rows) => {
+      const customers = window.__refCustomersCache3 || [];
+      const models = window.__refModelsCache3 || [];
+      const label = (id) => { const m = models.find((x) => x.id === id); return m ? `${m.code} — ${m.name}` : '—'; };
+      return rows.map((r) => `<tr>
+        <td><b>${escapeHtml(r.return_number)}</b></td>
+        <td>${escapeHtml(r.return_date || '—')}</td>
+        <td>${escapeHtml(customers.find((c) => c.id === r.customer_id)?.name || '—')}</td>
+        <td>${escapeHtml(label(r.model_id))}</td>
+        <td>${qty(r.quantity)}</td>
+        <td>${money2(r.unit_price)}</td>
+        <td><b>${money2(r.credit_amount)}</b></td>
+        <td><span class="status-pill ${r.condition === 'damaged' ? 'neutral' : 'ok'}">${r.condition === 'damaged' ? 'تالف' : 'صالح للبيع'}</span></td>
+        <td>${escapeHtml(r.reason || r.notes || '—')}</td></tr>`);
+    },
+    pre: async () => {
+      window.__refCustomersCache3 = await refCustomers();
+      window.__refModelsCache3 = await refModels();
+    },
+    after: async () => {
+      const b = document.getElementById('newReturnBtn');
+      if (b) b.onclick = () => window.openSaleDiscountReturn({});
+    },
+  });
+
+  // التحصيلات
+  window.collectionsView = listScreen({
+    id: 'coll', title: 'التحصيلات', subtitle: 'ابدأ من حساب العميل وسجل التحصيل على حسابه مباشرة.',
+    listTitle: 'آخر حركات التحصيل', listHint: 'الأحدث الأول افتراضيًا.',
+    actionHtml: '<button class="button" data-open-customer-picker>＋ تحصيل من عميل</button>',
+    table: 'collections', select: 'id,collection_date,customer_id,account_id,amount,reference,created_at,reversal_of_id',
+    searchCols: ['reference'], dateCol: 'collection_date', defaultSort: 'collection_date:desc',
+    sorts: [['collection_date:desc', 'الأحدث'], ['amount:desc', 'الأكبر مبلغًا']],
+    placeholder: '⌕ ابحث بالمرجع',
+    headers: ['التاريخ', 'العميل', 'المرجع', 'الحساب', 'القيمة', 'الحالة'],
+    empty: 'لا توجد تحصيلات حتى الآن.',
+    rows: (rows) => {
+      const customers = window.__refCustomersCache4 || [];
+      const accounts = window.__refAccountsCache4 || [];
+      return rows.map((r) => `<tr>
+        <td>${escapeHtml(r.collection_date || '—')}</td>
+        <td>${escapeHtml(customers.find((c) => c.id === r.customer_id)?.name || '—')}</td>
+        <td>${escapeHtml(r.reference || '—')}</td>
+        <td>${escapeHtml(accounts.find((a) => a.id === r.account_id)?.name || '—')}</td>
+        <td><b>${money2(r.amount)}</b></td>
+        <td>${r.reversal_of_id ? '<span class="status-pill neutral">مستند إلغاء</span>' : '<span class="status-pill ok">مسجل</span>'}</td></tr>`);
+    },
+    pre: async () => {
+      window.__refCustomersCache4 = await refCustomers();
+      window.__refAccountsCache4 = await refAccounts();
+    },
+    after: async () => { bindInnerNav(); },
+  });
+
+  // العملاء
+  window.customersView = listScreen({
+    id: 'cust', title: 'العملاء', subtitle: 'حساب كل عميل يجمع فواتيره وتحصيلاته ومرتجعاته.',
+    listTitle: 'كل العملاء', listHint: 'اللي عليه مستحق الأول.',
+    actionHtml: '<button class="button" data-add-customer>＋ إضافة عميل</button>',
+    table: 'v_customer_account_balances', select: 'customer_id,code,name,amount_due,customer_credit,collected,billed_sales',
+    searchCols: ['code', 'name'], dateCol: null, defaultSort: 'amount_due:desc',
+    sorts: [['amount_due:desc', 'الأكثر مستحقًا'], ['name:asc', 'الاسم'], ['collected:desc', 'الأكثر تحصيلًا']],
+    placeholder: '⌕ ابحث بالكود أو الاسم',
+    headers: ['الكود', 'الاسم', 'المطلوب', 'لصالح العميل', 'التحصيلات', ''],
+    empty: 'لا يوجد عملاء مسجلون حتى الآن.',
+    rows: (rows) => rows.map((r) => `<tr>
+      <td><b>${escapeHtml(r.code || '—')}</b></td>
+      <td><b>${escapeHtml(r.name)}</b></td>
+      <td>${money2(r.amount_due)}</td>
+      <td>${money2(r.customer_credit)}</td>
+      <td>${money2(r.collected)}</td>
+      <td><button class="table-button" data-basic-edit="customer" data-edit-id="${escapeHtml(r.customer_id)}">تعديل</button>
+        <button class="table-button" data-account-statement="${escapeHtml(r.customer_id)}" data-account-type="customer">فتح الحساب</button></td></tr>`),
+    after: async () => { bindInnerNav(); },
+  });
+
+  // الموديلات — الأحدث نشاطًا
+  window.modelsView = listScreen({
+    id: 'models', title: 'الموديلات', subtitle: 'تعريف الموديلات وسعر البيع، وكل موديل عنده كام قطعة جاهزة.',
+    listTitle: 'كل الموديلات', listHint: 'الأحدث نشاطًا فوق (آخر قص أو بيع أو مرتجع).',
+    actionHtml: '<button class="button" id="addModelBtn">＋ إضافة موديل</button>',
+    table: 'v_model_activity', select: 'model_id,code,name,selling_price,last_cut_date,last_sale_date,last_return_date,returns_count,pieces_sold,last_activity_date',
+    searchCols: ['code', 'name'], dateCol: 'last_activity_date', defaultSort: 'last_activity_date:desc',
+    sorts: [['last_activity_date:desc', 'الأحدث نشاطًا'], ['code:asc', 'الكود'], ['returns_count:desc', 'الأكثر مرتجعات']],
+    placeholder: '⌕ ابحث بالكود أو الاسم',
+    headers: ['الكود', 'الموديل', 'سعر البيع', 'آخر نشاط', 'مرتجعات', ''],
+    empty: 'لا توجد موديلات بعد.',
+    rows: (rows) => rows.map((r) => {
+      const act = String(r.last_activity_date || '').replace('0001-01-01', '');
+      return `<tr>
+        <td><b>${escapeHtml(r.code)}</b></td>
+        <td>${escapeHtml(r.name)}<span class="subtext" style="display:block">آخر قص ${escapeHtml((r.last_cut_date || '—').slice(0, 10))} · آخر بيع ${escapeHtml((r.last_sale_date || '—').slice(0, 10))}</span></td>
+        <td>${r.selling_price == null ? '—' : money2(r.selling_price)}</td>
+        <td>${act ? escapeHtml(act.slice(0, 10)) : 'مفيش نشاط'}</td>
+        <td>${qty(r.returns_count)}</td>
+        <td><button class="table-button" data-nav="cutting">قص</button> <button class="table-button" data-basic-edit="model" data-edit-id="${escapeHtml(r.model_id)}">تعديل</button></td></tr>`;
+    }),
+    after: async () => {
+      const b = document.getElementById('addModelBtn');
+      if (b) b.onclick = () => { if (window.openModelCreate) window.openModelCreate(); };
+      bindInnerNav();
+    },
+  });
+
+  // القصات
+  window.cutsTraceView = listScreen({
+    id: 'cuts', title: 'القصات', subtitle: 'كل قصة: كام قطعة، مين خد منها، رجّع كام، وفاضل كام.',
+    listTitle: 'كل القصات', listHint: 'الأحدث الأول افتراضيًا.',
+    table: 'v_cutting_trace', select: 'cutting_id,document_number,cutting_date,actual_pieces,model_code,model_name,customer_name,pieces_sold,pieces_returned,pieces_net,pieces_remaining',
+    searchCols: ['document_number', 'model_code', 'model_name', 'customer_name'], dateCol: 'cutting_date', defaultSort: 'cutting_date:desc',
+    sorts: [['cutting_date:desc', 'الأحدث'], ['pieces_remaining:desc', 'الأكثر متبقي']],
+    placeholder: '⌕ ابحث برقم المستند أو الموديل أو العميل',
+    headers: ['المستند', 'التاريخ', 'الموديل', 'مقصوص', 'اتباع', 'اترجّع', 'صافي', 'متبقي'],
+    empty: 'لا توجد قصات مسجلة بعد.',
+    rows: (rows) => rows.map((r) => `<tr>
+      <td><b>${escapeHtml(r.document_number)}</b></td>
+      <td>${escapeHtml(r.cutting_date || '—')}</td>
+      <td>${escapeHtml(r.model_code)} — ${escapeHtml(r.model_name)}</td>
+      <td>${qty(r.actual_pieces)}</td>
+      <td>${qty(r.pieces_sold)}</td>
+      <td>${qty(r.pieces_returned)}</td>
+      <td><b>${qty(r.pieces_net)}</b></td>
+      <td>${qty(r.pieces_remaining)}</td></tr>`),
+  });
+})();

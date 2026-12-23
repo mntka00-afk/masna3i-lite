@@ -76,3 +76,13 @@
   .sidebar{height:100dvh;max-height:100dvh;overflow-y:auto;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
   .sidebar nav{max-height:none;overflow:visible}
 }
+
+/* شريط البحث والفلترة الموحّد */
+.list-toolbar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 12px}
+.list-toolbar .list-search{flex:1;min-width:200px;padding:10px 12px;border:1px solid #dfe4ea;border-radius:10px;background:#fff;outline:none}
+.list-toolbar .list-dates{display:flex;gap:6px}
+.list-toolbar .list-dates label{display:flex;align-items:center;gap:4px;font-size:11px;color:#64748b}
+.list-toolbar .list-dates input{padding:8px;border:1px solid #dfe4ea;border-radius:9px;background:#fff}
+.list-toolbar .list-sort{padding:9px 10px;border:1px solid #dfe4ea;border-radius:9px;background:#fff;font-size:12px}
+.list-result-count{font-size:11px;color:#64748b;margin:0 0 8px}
+@media(max-width:760px){.list-toolbar{flex-direction:column;align-items:stretch}.list-toolbar .list-dates{justify-content:space-between}}
