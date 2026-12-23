@@ -126,6 +126,7 @@
         return '<tr><td>' + esc(md?.code || '—') + '</td><td>' + String(x.quantity) + '</td><td>' + money(amt) + '</td></tr>';
       }).join('') + '</tbody></table>';
     const thermal = '<article class="invoice-sheet thermal" dir="rtl"><header><img class="inv-logo th-logo" src="./ritaj-logo-mono.svg" alt="ريتاج" /><small>إدارة المصنع</small></header>'
+      + '<div class="th-bc"><svg class="th-barcode"></svg></div>'
       + '<div class="th-meta"><p>فاتورة بيع رقم <b>' + esc(inv.invoice_number) + '</b></p><p>التاريخ: ' + esc(inv.invoice_date) + '</p><p>العميل: ' + esc(customer) + '</p></div>'
       + thermalRows
       + '<div class="th-totals">' + rowsHtml(rows) + '</div>'
@@ -136,6 +137,17 @@
     document.body.classList.remove('view-thermal');
     document.body.insertAdjacentHTML('beforeend', '<div id="invoicePrintRoot" class="invoice-print-overlay"><div class="invoice-print-tools"><button id="closePrint">إغلاق</button><button id="invoiceSaleReturn">مرتجع</button><button id="invoiceSaleDiscount">خصم</button><button id="toggleThermal">معاينة حراري</button><button id="doPrint">طباعة A4</button><button id="doPrintThermal">طباعة حراري</button></div>' + a4 + thermal + '</div>');
     const root = document.getElementById('invoicePrintRoot');
+    (() => {
+      const svg = root.querySelector('.th-barcode');
+      if (svg && window.JsBarcode) {
+        try {
+          window.JsBarcode(svg, String(inv.invoice_number), {
+            format: 'CODE128', displayValue: true, fontSize: 9, textMargin: 0,
+            height: 26, width: 1, margin: 0, background: '#ffffff', lineColor: '#000000'
+          });
+        } catch (e) { console.error('تعذر رسم باركود 80mm:', e); }
+      }
+    })();
 
     /* ===== A4: قالب «أ» جوه iframe مستقل (ستايلاته و@page بتاعته مايتعارضوش مع البرنامج) ===== */
     /* رقم المصنع من إعدادات المصنع (مش رقم ثابت) */

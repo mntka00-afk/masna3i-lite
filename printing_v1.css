@@ -76,3 +76,7 @@ body.view-thermal .invoice-a4-frame{display:none!important}
 .invoice-sheet.thermal .th-ad-word{height:9px;width:auto;display:block}
 .invoice-sheet.thermal .th-ad-ph{font-size:8px;color:#161616;direction:ltr;unicode-bidi:isolate}
 @media print{.invoice-sheet.thermal .th-approval,.invoice-sheet.thermal .th-ad-ph{color:#000}}
+
+/* باركود 80mm — فوق في نص الرأس */
+.invoice-sheet.thermal .th-bc{display:flex;justify-content:center;margin:1mm 0 1.5mm}
+.invoice-sheet.thermal .th-barcode{height:11mm;width:auto;display:block}
