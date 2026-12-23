@@ -202,6 +202,7 @@ button.factory-chip b,button.factory-chip span{text-align:right}
 .money-chip b.negative{color:#b42318}
 .money-chip small{font-size:9px;color:#8a6d1f;background:#fff7e6;border-radius:6px;padding:1px 5px;margin-top:2px}
 @media(max-width:760px){.money-chip{min-width:0;padding:5px 8px}.money-chip small{display:none}}
+.money-chip small.issued{color:#8a3b1f;background:#fdf1ea}
 
 /* ===== mobile_v1.css ===== */
 /* mobile_v1.css — قشرة الموبايل (390×844 أولًا) */

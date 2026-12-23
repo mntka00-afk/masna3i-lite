@@ -294,10 +294,16 @@ async function loadMoneyChip() {
     .reduce((a, r) => a + Number(r.balance || 0), 0);
   const cash = sum('cash');
   const cheque = sum('cheque_under_collection');
+  const issued = Math.abs(sum('cheques_issued'));
   cashEl.textContent = money(cash);
   cashEl.classList.toggle('negative', cash < 0);
-  chequeEl.textContent = cheque ? `شيكات تحت التحصيل ${money(cheque)}` : '';
+  chequeEl.textContent = cheque ? `شيكات واردة ${money(cheque)}` : '';
   chequeEl.style.display = cheque ? '' : 'none';
+  const issuedEl = document.getElementById('chequeIssued');
+  if (issuedEl) {
+    issuedEl.textContent = issued ? `شيكات صادرة ${money(issued)}` : '';
+    issuedEl.style.display = issued ? '' : 'none';
+  }
 }
 window.refreshMoneyChip = loadMoneyChip;
 
@@ -362,7 +368,7 @@ async function buildShell() {
         <div class="side-footer"><button type="button" class="factory-chip" id="factorySettings" title="بيانات المصنع"><b>${escapeHtml(state.factory?.name || 'المصنع')}</b><span>${escapeHtml(state.membership?.role || '')}</span></button><button id="logout" class="logout">↪ تسجيل الخروج</button></div>
       </aside>
       <main class="content-shell">
-        <header class="topbar"><div class="topbar-lead"><button id="navToggle" class="icon-button nav-toggle" aria-label="القائمة" title="القائمة">☰</button><div><span class="crumb">مصنعي /</span><h1 id="pageHeading">جاهز للبيع</h1></div></div><div class="top-actions"><div class="money-chip" id="moneyChip" title="رصيد الخزنة والشيكات تحت التحصيل"><span>الخزنة</span><b id="cashBalance">—</b><small id="chequeBalance"></small></div><button id="refresh" class="icon-button" title="تحديث">↻</button><div class="user-chip"><span class="avatar">${escapeHtml((email[0] || 'م').toUpperCase())}</span><div><b>${escapeHtml(email || 'المستخدم')}</b><small>${escapeHtml(todayLabel)}</small></div></div></div></header>
+        <header class="topbar"><div class="topbar-lead"><button id="navToggle" class="icon-button nav-toggle" aria-label="القائمة" title="القائمة">☰</button><div><span class="crumb">مصنعي /</span><h1 id="pageHeading">جاهز للبيع</h1></div></div><div class="top-actions"><div class="money-chip" id="moneyChip" title="رصيد الخزنة والشيكات تحت التحصيل"><span>الخزنة</span><b id="cashBalance">—</b><small id="chequeBalance"></small><small id="chequeIssued" class="issued"></small></div><button id="refresh" class="icon-button" title="تحديث">↻</button><div class="user-chip"><span class="avatar">${escapeHtml((email[0] || 'م').toUpperCase())}</span><div><b>${escapeHtml(email || 'المستخدم')}</b><small>${escapeHtml(todayLabel)}</small></div></div></div></header>
         <div class="global-status"></div>
         <section id="view" class="view"></section>
       </main>
