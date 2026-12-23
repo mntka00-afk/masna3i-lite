@@ -78,6 +78,19 @@
       <small class="field-help">لن يتم إنشاء حساب عميل تلقائيًا.</small>
     </label>
   </div>
+        <div class="panel-subhead"><div><h4>الدفع</h4><span>النقدي بيعمل تحصيل تلقائي مربوط بالفاتورة. الآجل بيسيب المتبقي على حساب العميل.</span></div></div>
+        <div class="form-grid">
+          <label>نوع الدفع
+            <select id="saleTerms"><option value="cash">نقدي</option><option value="credit">آجل</option></select>
+          </label>
+          <label id="saleMethodWrap">طريقة الدفع
+            <select id="saleMethod"><option value="cash">كاش</option><option value="cheque">شيك</option></select>
+          </label>
+          <label id="salePaidWrap">المبلغ المدفوع
+            <input id="salePaid" type="number" min="0" step="0.01" value="0" />
+            <small class="field-help" id="salePaidHelp">بيتظبط لوحده على إجمالي الفاتورة، وتقدر تعدّله.</small>
+          </label>
+        </div>
         <div class="panel-subhead"><div><h4>بنود البيع</h4><span>كل بند يُخصم من READY عند التسجيل.</span></div><button type="button" class="button secondary" id="addSaleLine">＋ إضافة موديل</button></div>
         <div id="saleLines">${lineTemplate(ready, 0)}</div>
         ${clearance ? `<label>الإجمالي المتفق عليه (اختياري)
@@ -102,6 +115,36 @@
     };
     customerType.addEventListener('change', syncCustomerType);
     syncCustomerType();
+
+    /* ---- الدفع: نقدي/آجل + كاش/شيك + المبلغ ---- */
+    const termsSel = modal.querySelector('#saleTerms');
+    const methodWrap = modal.querySelector('#saleMethodWrap');
+    const paidWrap = modal.querySelector('#salePaidWrap');
+    const paidInput = modal.querySelector('#salePaid');
+    const saleTotal = () => [...modal.querySelectorAll('[data-sale-line]')].reduce((sum, line) => {
+      const q = Number(line.querySelector('[data-sale-qty]').value || 0);
+      const pr = Number(line.querySelector('[data-sale-price]').value || 0);
+      return sum + (q > 0 && pr > 0 ? q * pr : 0);
+    }, 0);
+    const syncPayment = () => {
+      const cash = termsSel.value === 'cash';
+      methodWrap.style.display = cash ? '' : 'none';
+      paidWrap.style.display = cash ? '' : 'none';
+      if (cash && (!paidInput.value || Number(paidInput.value) === 0)) {
+        const t = saleTotal();
+        if (t > 0) paidInput.value = t.toFixed(2);
+      }
+      if (cash && paidInput.dataset.touched !== 'true') {
+        const t = saleTotal();
+        if (t > 0) paidInput.value = t.toFixed(2);
+      }
+    };
+    termsSel.addEventListener('change', syncPayment);
+    paidInput.addEventListener('input', () => { paidInput.dataset.touched = 'true'; });
+    modal.addEventListener('input', (e) => {
+      if (e.target.matches('[data-sale-qty],[data-sale-price]')) syncPayment();
+    });
+    syncPayment();
 
     modal.querySelector('#addCustomerFromSale').onclick = () => {
       if (window.__openCustomerModal) window.__openCustomerModal();
@@ -158,20 +201,47 @@
           throw new Error('الإجمالي المتفق عليه لازم يكون رقم صفر أو أكبر.');
         }
         const useAgreed = clearance && agreedTotal !== null;
-        const { data, error } = await client.rpc(useAgreed ? 'post_clearance_sale_and_invoice_v3' : rpcName, {
-          p_invoice_number: modal.querySelector('#saleInvoice').value.trim(),
-          p_sale_date: modal.querySelector('#saleDate').value,
-          p_items: pItems,
-          p_customer_id: registeredCustomerId,
-          p_external_customer_name: external ? externalName : null,
-          p_notes: modal.querySelector('#saleNotes').value.trim() || null,
-          ...(useAgreed ? { p_agreed_total: agreedTotal } : {}),
-        });
+
+        /* الدفع: نقدي بيعمل تحصيل تلقائي، آجل بيسيب المتبقي على العميل */
+        const terms = termsSel.value;
+        const method = terms === 'cash' ? modal.querySelector('#saleMethod').value : null;
+        const paidAmount = terms === 'cash' ? Number(paidInput.value || 0) : 0;
+        const computedTotal = saleTotal();
+        if (terms === 'cash') {
+          if (!registeredCustomerId) throw new Error('التحصيل التلقائي يحتاج عميلًا مسجلًا. اختار عميل أو حوّل الفاتورة لآجل.');
+          if (!(paidAmount > 0)) throw new Error('اكتب المبلغ المدفوع (أكبر من صفر) أو حوّل الفاتورة لآجل.');
+          if (computedTotal > 0 && paidAmount > computedTotal + 0.004) throw new Error('المبلغ المدفوع أكبر من إجمالي الفاتورة.');
+        }
+
+        const { data, error } = useAgreed
+          ? await client.rpc('post_clearance_sale_and_invoice_v3', {
+              p_invoice_number: modal.querySelector('#saleInvoice').value.trim(),
+              p_sale_date: modal.querySelector('#saleDate').value,
+              p_items: pItems,
+              p_customer_id: registeredCustomerId,
+              p_external_customer_name: external ? externalName : null,
+              p_notes: modal.querySelector('#saleNotes').value.trim() || null,
+              p_agreed_total: agreedTotal,
+            })
+          : await client.rpc('post_sale_with_payment', {
+              p_invoice_number: modal.querySelector('#saleInvoice').value.trim(),
+              p_sale_date: modal.querySelector('#saleDate').value,
+              p_items: pItems,
+              p_customer_id: registeredCustomerId,
+              p_external_customer_name: external ? externalName : null,
+              p_notes: modal.querySelector('#saleNotes').value.trim() || null,
+              p_payment_terms: terms,
+              p_payment_method: method,
+              p_paid_amount: paidAmount,
+            });
         if (error) throw error;
         status.className = 'modal-status success';
+        const payLine = terms === 'cash'
+          ? ` — نقدي (${method === 'cheque' ? 'شيك تحت التحصيل' : 'كاش'}) بمبلغ ${Number(paidAmount).toLocaleString('ar-EG')} ج`
+          : ' — آجل (المتبقي على حساب العميل)';
         status.textContent = useAgreed
           ? `تم تسجيل بيع التصفية بإجمالي متفق عليه ${agreedTotal} ج، موزع على البنود. رقم العملية: ${data?.invoice_id || 'تم الإنشاء'}`
-          : `تم ${clearance ? 'تسجيل بيع التصفية' : 'تسجيل البيع'} وإصدار الفاتورة بنجاح. رقم العملية: ${data?.invoice_id || 'تم الإنشاء'}`;
+          : `تم تسجيل البيع وإصدار الفاتورة بنجاح${payLine}. رقم العملية: ${data?.invoice_id || 'تم الإنشاء'}`;
         setTimeout(() => { close(); location.hash = 'sales'; clearReadCache(); renderRoute(true); }, 700);
       } catch (e) {
         status.className = 'modal-status error';
