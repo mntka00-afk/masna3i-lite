@@ -9,19 +9,9 @@
 ## التشغيل — خطوة واحدة
 
 1. افتح مشروع ساب سيت **masna3i-lite** (`gxzktpjojmrgedtpulrs`) → **SQL Editor**.
-2. الصق محتوى الملفات بالترتيب، ملف ورا ملف:
+2. الصق **`sql/00_apply_all.sql`** مرة واحدة (53 كيلو · الملفات الثمانية مدموجين بالترتيب).
 
-   ```
-   sql/01_enums.sql
-   sql/02_tables.sql
-   sql/03_indexes.sql
-   sql/04_private.sql
-   sql/05_functions_a.sql
-   sql/05_functions_b.sql
-   sql/06_views.sql
-   sql/07_rls.sql
-   ```
-
+   لو حبيت ملف ورا ملف، الترتيب: `01_enums` → `02_tables` → `03_indexes` → `04_private` → `05_functions_a` → `05_functions_b` → `06_views` → `07_rls`.
    كل ملف آمن التكرار (لو شغّلته مرتين مش هيبوظ حاجة)، ومفيش `DROP` لأي جدول.
 3. Authentication → Users → **Add user** (إيميل + باسورد). أول دخول للتطبيق هيسأل اسم المصنع ويعمله.
 4. Settings → API: الـpublishable key الحالي متسجل بالفعل في `shell.js` (`SUPABASE_URL` و `SUPABASE_PUBLISHABLE_KEY`).

@@ -3,8 +3,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 
 const SQL_DIR = '/workspace/lite/sql';
-const files = ['01_enums.sql','02_tables.sql','03_indexes.sql','04_private.sql',
-               '05_functions_a.sql','05_functions_b.sql','06_views.sql','07_rls.sql'];
+// بنطبّق الملف الواحد 00_apply_all.sql (نفس اللي هيتلصق في ساب سيت مرة واحدة)
+const files = ['00_apply_all.sql'];
 
 const db = new PGlite();
 const results = [];
