@@ -138,8 +138,10 @@ function loginScreen(message = '') {
         <label>كلمة المرور<input id="password" type="password" autocomplete="current-password" required /></label>
         <button type="submit">دخول</button>
       </form>
+      <button type="button" id="signupLink" class="button secondary" style="margin-top:14px;width:100%">إنشاء حساب جديد</button>
       <button type="button" id="forgotLink" class="link-button" style="margin-top:14px">نسيت كلمة المرور؟</button>
     </div></div>`;
+  document.getElementById('signupLink').onclick = () => signupScreen();
   document.getElementById('loginForm').addEventListener('submit', async (event) => {
     event.preventDefault();
     setStatus('جارٍ تسجيل الدخول…');
@@ -151,6 +153,50 @@ function loginScreen(message = '') {
     await route();
   });
   document.getElementById('forgotLink').onclick = () => resetRequestScreen(document.getElementById('email').value.trim());
+}
+
+function signupScreen(message = '', kind = '') {
+  app.innerHTML = `
+    <div class="auth-shell"><div class="auth-card">
+      <div class="brand-lockup"><span class="brand-mark">م</span><div><b>مصنعي</b><small>لايت</small></div></div>
+      <h1>إنشاء حساب</h1>
+      <p class="muted">حساب واحد للمصنع. بعد التسجيل هتكتب اسم المصنع وتبدأ.</p>
+      <div class="global-status ${kind}">${escapeHtml(message)}</div>
+      <form id="signupForm" class="stack-form">
+        <label>البريد الإلكتروني<input id="suEmail" type="email" autocomplete="email" required /></label>
+        <label>كلمة المرور<input id="suPw" type="password" autocomplete="new-password" minlength="8" required /></label>
+        <label>تأكيد كلمة المرور<input id="suPw2" type="password" autocomplete="new-password" minlength="8" required /></label>
+        <button type="submit">إنشاء الحساب</button>
+      </form>
+      <button type="button" id="backToLogin" class="link-button" style="margin-top:14px">عندي حساب — تسجيل الدخول</button>
+    </div></div>`;
+  document.getElementById('backToLogin').onclick = () => loginScreen();
+  document.getElementById('signupForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+    const email = document.getElementById('suEmail').value.trim();
+    const p1 = document.getElementById('suPw').value;
+    const p2 = document.getElementById('suPw2').value;
+    if (!email) return setStatus('اكتب البريد الإلكتروني.', 'error');
+    if (p1.length < 8) return setStatus('كلمة المرور لازم 8 حروف على الأقل.', 'error');
+    if (p1 !== p2) return setStatus('الكلمتين مش متطابقتين.', 'error');
+    const submit = document.querySelector('#signupForm button[type="submit"]');
+    submit.disabled = true;
+    setStatus('جارٍ إنشاء الحساب…');
+    const { data, error } = await client.auth.signUp({ email, password: p1 });
+    if (error) {
+      submit.disabled = false;
+      const msg = /already registered|already exists/i.test(error.message)
+        ? 'الإيميل ده عليه حساب بالفعل — سجّل الدخول بدل ما تعمل حساب جديد.'
+        : `تعذر إنشاء الحساب: ${error.message}`;
+      return setStatus(msg, 'error');
+    }
+    if (data?.session) {
+      setStatus('تم إنشاء الحساب. جارٍ الدخول…', 'info');
+      await route();
+      return;
+    }
+    signupScreen('تم إنشاء الحساب. بعتنا لينك تأكيد على بريدك — أكّده وبعدها سجّل الدخول.', 'info');
+  });
 }
 
 function resetRequestScreen(prefillEmail = '', message = '', kind = '') {
@@ -405,7 +451,7 @@ window.route = route;
 Object.assign(window, {
   client, escapeHtml, money, moneyWithSign, qty, unitLabel, statCard, table,
   fetchOne, fetchRef, refModels, refCustomers, refAccounts, clearReadCache,
-  setStatus, bindInnerNav, today, state, loginScreen,
+  setStatus, bindInnerNav, today, state, loginScreen, signupScreen,
 });
 
 window.addEventListener('hashchange', () => renderRoute());
