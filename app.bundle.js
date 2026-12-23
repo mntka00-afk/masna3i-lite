@@ -3359,6 +3359,11 @@ client.auth.onAuthStateChange((event) => {
     const id = (location.hash || '').replace('#', '').replace('supplier-', '');
     const view = document.getElementById('view');
     view.innerHTML = '<div class="panel empty-state"><b>جارٍ فتح كشف الحساب…</b></div>';
+    try { await renderStatement(id, view); }
+    catch (err) { console.error(err); view.innerHTML = `<div class="panel modal-status error">تعذر فتح الكشف: ${escapeHtml(err.message)}</div>`; }
+  };
+
+  async function renderStatement(id, view) {
     const [{ data: sup, error: e1 }, { data: moves, error: e2 }] = await Promise.all([
       client.from('v_supplier_balances').select('*').eq('supplier_id', id).maybeSingle(),
       client.from('v_supplier_statement').select('*').eq('supplier_id', id).order('movement_date').order('created_at'),
@@ -3398,6 +3403,6 @@ client.auth.onAuthStateChange((event) => {
       };
     });
     bindInnerNav();
-  };
+  }
 })();
 
