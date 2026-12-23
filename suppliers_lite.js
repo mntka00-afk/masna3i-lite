@@ -175,6 +175,14 @@
       if (error) { status.className = 'modal-status error'; status.textContent = `تعذر التسجيل: ${error.message}`; return; }
       close();
       if (typeof window.refreshMoneyChip === 'function') window.refreshMoneyChip();
+      /* تحذير الخزنة السالبة زي باقي النظام: مسموح بس ظاهر */
+      if (isPay) {
+        try {
+          const { data: bal } = await client.from('v_money_balances').select('kind,balance');
+          const cash = (bal || []).filter((r) => r.kind === 'cash').reduce((a, r) => a + Number(r.balance || 0), 0);
+          if (cash < 0) setStatus(`تنبيه: الخزنة بقت بالسالب (${cash.toLocaleString('ar-EG')} ج). الدفعة اتسجلت، راجع الخزنة.`, 'error');
+        } catch (e) { /* التحذير مش حرج */ }
+      }
       clearReadCache(); renderRoute(true);
     });
   }
