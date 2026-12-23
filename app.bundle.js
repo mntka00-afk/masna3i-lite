@@ -2287,6 +2287,7 @@ client.auth.onAuthStateChange((event) => {
 
   const KIND_LABEL = {
     cash: 'نقدية', bank: 'بنك', customer_receivable: 'رصيد عميل', ready: 'بضاعة جاهزة',
+    supplier_payable: 'رصيد مورد', cheques_under_collection: 'شيكات تحت التحصيل',
   };
   let editingId = null;
 
@@ -2295,6 +2296,7 @@ client.auth.onAuthStateChange((event) => {
     const set = (id, show) => { const el = document.getElementById(id); if (el) el.style.display = show ? '' : 'none'; };
     set('obAccountWrap', kind === 'cash' || kind === 'bank');
     set('obCustomerWrap', kind === 'customer_receivable');
+    set('obSupplierWrap', kind === 'supplier_payable');
     set('obModelWrap', kind === 'ready');
     set('obQtyWrap', kind === 'ready');
     set('obAmountWrap', kind !== 'ready');
@@ -2303,12 +2305,13 @@ client.auth.onAuthStateChange((event) => {
 
   async function openingLiteView() {
     const [balances, accounts, customers, models, moneyAccounts] = await Promise.all([
-      fetchOne('opening_balances', 'id,kind,effective_date,account_id,customer_id,model_id,quantity,unit_cost,amount,notes'),
+      fetchOne('v_opening_balances', 'id,kind,effective_date,account_id,customer_id,model_id,supplier_id,quantity,unit_cost,amount,notes'),
       refAccounts(),
       refCustomers(),
       refModels(),
       fetchOne('v_money_balances', 'account_id,name,kind,balance'),
     ]);
+    const suppliers = await fetchOne('v_supplier_balances', 'supplier_id,name,code,balance');
     const nameOf = (list, id) => list.find((x) => x.id === id)?.name || '—';
     const codeOf = (list, id) => {
       const row = list.find((x) => x.id === id);
@@ -2323,15 +2326,21 @@ client.auth.onAuthStateChange((event) => {
           ? `${nameOf(accounts, r.account_id)}`
           : r.kind === 'customer_receivable'
             ? codeOf(customers, r.customer_id)
-            : `${codeOf(models, r.model_id)} · ${qty(r.quantity)} قطعة × ${money(r.unit_cost)}`;
+            : r.kind === 'supplier_payable'
+              ? codeOf(suppliers.map((x) => ({ id: x.supplier_id, code: x.code, name: x.name })), r.supplier_id)
+              : r.kind === 'cheques_under_collection'
+                ? 'شيكات لسه بتتحصل'
+                : `${codeOf(models, r.model_id)} · ${qty(r.quantity)} قطعة × ${money(r.unit_cost)}`;
         const value = r.kind === 'ready' ? money(Number(r.quantity || 0) * Number(r.unit_cost || 0)) : money(r.amount);
         return `<tr>
-          <td>${escapeHtml(r.effective_date || '—')}</td>
+          <td>${typeof window.__fmtDate === 'function' ? window.__fmtDate(r.effective_date) : escapeHtml(r.effective_date || '—')}</td>
           <td><span class="status-pill neutral">${escapeHtml(KIND_LABEL[r.kind] || r.kind)}</span></td>
           <td>${escapeHtml(detail)}</td>
           <td><b>${value}</b></td>
           <td>${escapeHtml(r.notes || '—')}</td>
-          <td><button class="table-button" data-ob-edit="${escapeHtml(r.id)}">تعديل</button> <button class="table-button" data-ob-delete="${escapeHtml(r.id)}">حذف</button></td>
+          <td>${(r.kind === 'supplier_payable' || r.kind === 'cheques_under_collection')
+              ? '<span class="subtext">اتسجل كحركة — يتعكس من شاشة الموردين/التحصيلات</span>'
+              : `<button class="table-button" data-ob-edit="${escapeHtml(r.id)}">تعديل</button> <button class="table-button" data-ob-delete="${escapeHtml(r.id)}">حذف</button>`}</td>
         </tr>`;
       });
 
@@ -2356,9 +2365,11 @@ client.auth.onAuthStateChange((event) => {
               <option value="cash">نقدية (خزينة)</option>
               <option value="bank">بنك</option>
               <option value="customer_receivable">رصيد عميل (عليه فلوس)</option>
+              <option value="supplier_payable">رصيد مورد (عليه فلوس)</option>
+              <option value="cheques_under_collection">شيكات لسه بتتحصل</option>
               <option value="ready">بضاعة جاهزة (قطع)</option>
             </select></label>
-            <label>التاريخ*<input id="obDate" type="date" required value="${today()}" /></label>
+            <label>التاريخ*<input id="obDate" type="text" inputmode="numeric" maxlength="10" placeholder="يوم/شهر/سنة" required value="${today().slice(8,10)}/${today().slice(5,7)}/${today().slice(0,4)}" /></label>
           </div>
           <div class="form-grid" id="obAccountWrap">
             <label>الحساب*<select id="obAccount"><option value="">اختر الحساب</option>${accountOptions}</select></label>
@@ -2366,6 +2377,10 @@ client.auth.onAuthStateChange((event) => {
           </div>
           <div class="form-grid" id="obCustomerWrap" style="display:none">
             <label>العميل*<select id="obCustomer"><option value="">اختر العميل</option>${customerOptions}</select></label>
+            <div></div>
+          </div>
+          <div class="form-grid" id="obSupplierWrap" style="display:none">
+            <label>المورد*<select id="obSupplier"><option value="">اختر المورد</option>${(suppliers || []).map((x) => `<option value="${x.supplier_id}">${escapeHtml((x.code ? x.code + ' — ' : '') + x.name)}</option>`).join('')}</select></label>
             <div></div>
           </div>
           <div class="form-grid" id="obModelWrap" style="display:none">
@@ -2448,7 +2463,11 @@ client.auth.onAuthStateChange((event) => {
       const costRaw = document.getElementById('obCost').value.trim();
       const payload = {
         p_kind: kind,
-        p_effective_date: document.getElementById('obDate').value,
+        p_effective_date: (() => {
+          const raw = String(document.getElementById('obDate').value || '').trim();
+          const m = raw.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})$/);
+          return m ? `${m[3]}-${m[2].padStart(2,'0')}-${m[1].padStart(2,'0')}` : raw;
+        })(),
         p_account_id: (kind === 'cash' || kind === 'bank') ? (document.getElementById('obAccount').value || null) : null,
         p_customer_id: kind === 'customer_receivable' ? (document.getElementById('obCustomer').value || null) : null,
         p_model_id: kind === 'ready' ? (document.getElementById('obModel').value || null) : null,
@@ -2457,6 +2476,7 @@ client.auth.onAuthStateChange((event) => {
         p_amount: kind === 'ready' ? null : (amountRaw === '' ? null : Number(amountRaw)),
         p_notes: document.getElementById('obNotes').value.trim() || null,
       };
+      const supplierId = kind === 'supplier_payable' ? (document.getElementById('obSupplier')?.value || null) : null;
       if ((kind === 'cash' || kind === 'bank') && (!payload.p_account_id || payload.p_amount === null)) {
         status.className = 'modal-status error'; status.textContent = 'اختر الحساب واكتب المبلغ.'; return;
       }
@@ -2466,11 +2486,19 @@ client.auth.onAuthStateChange((event) => {
       if (kind === 'ready' && (!payload.p_model_id || !(payload.p_quantity > 0) || payload.p_unit_cost === null)) {
         status.className = 'modal-status error'; status.textContent = 'اختر الموديل واكتب عدد القطع وتكلفة القطعة.'; return;
       }
+      if (kind === 'supplier_payable' && (!supplierId || payload.p_amount === null)) {
+        status.className = 'modal-status error'; status.textContent = 'اختر المورد واكتب المبلغ.'; return;
+      }
+      if (kind === 'cheques_under_collection' && !(payload.p_amount > 0)) {
+        status.className = 'modal-status error'; status.textContent = 'اكتب مبلغ الشيكات.'; return;
+      }
       submit.disabled = true;
       status.className = 'modal-status info';
       status.textContent = 'جارٍ الحفظ…';
-      const rpc = editingId ? 'update_opening_balance' : 'post_opening_balance';
-      const args = editingId ? { p_opening_balance_id: editingId, ...payload } : payload;
+      const rpc = editingId ? 'update_opening_balance' : 'post_opening_balance_v2';
+      const args = editingId
+        ? { p_opening_balance_id: editingId, ...payload }
+        : { ...payload, p_supplier_id: supplierId };
       const { error } = await client.rpc(rpc, args);
       submit.disabled = false;
       if (error) { status.className = 'modal-status error'; status.textContent = `تعذر الحفظ: ${error.message}`; return; }

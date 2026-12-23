@@ -35,7 +35,12 @@ const DATA = {
   ],
   v_cutting_trace: [{ factory_id: 'f1', cutting_id: 'cut1', document_number: 'CUT-001', cutting_date: '2026-12-22', actual_pieces: 200, model_code: '101', model_name: 'عباية كلاسيك', customer_id: 'c1', customer_name: 'أحمد', pieces_sold: 50, amount_sold: 12500, pieces_returned: 10, amount_returned: 2500, pieces_net: 40, pieces_remaining: 160, first_sale: '2026-12-23', last_sale: '2026-12-23' }],
   v_money_balances: [{ account_id: 'a1', name: 'خزينة المصنع', kind: 'cash', active: true, balance: 55000 }],
+  v_supplier_balances: [{ supplier_id: 'sp1', code: 'SUP-1', name: 'مورد القماش', phone: null, charges: 5000, payments: 3000, balance: 2000, active: true }],
+  v_supplier_statement: [],
+  suppliers: [{ id: 'sp1', code: 'SUP-1', name: 'مورد القماش', active: true }],
+  supplier_movements: [],
   opening_balances: [{ id: 'ob1', kind: 'cash', effective_date: '2026-12-01', account_id: 'a1', customer_id: null, model_id: null, quantity: null, unit_cost: null, amount: 50000, notes: null }],
+  v_opening_balances: [{ id: 'ob1', kind: 'cash', effective_date: '2026-12-01', account_id: 'a1', customer_id: null, model_id: null, supplier_id: null, quantity: null, unit_cost: null, amount: 50000, notes: null }],
   profiles: [{ id: 'u1', full_name: null, phone: null }],
 };
 
